@@ -4,7 +4,7 @@
 
 ## 技术栈
 
-- **后端**: Go 1.25 + Wails3 v3.0.0-alpha.72
+- **后端**: Go 1.26 + Wails3 v3.1.0（正式版）
 - **前端**: Vue 3 + TypeScript + Vite
 - **UI 组件**: Element Plus + UnoCSS
 - **路由**: Vue Router 4
@@ -15,7 +15,7 @@
   - 添加、编辑、删除密钥
   - 支持多种密钥类型
   - 数据本地加密存储 (AES-GCM)
-- **实时事件**: 后端定时推送时间事件到前端
+- **开发工具**: JSON 格式化、Hash 计算、Base64、时间戳转换、JWT 解码、UUID 生成、URL 编解码、正则测试、API 请求调试
 - **跨平台**: 支持 Windows、macOS、Linux
 
 ## 项目结构
@@ -46,7 +46,7 @@
 
 ## 开发环境要求
 
-- Go 1.25 或更高版本
+- Go 1.26 或更高版本
 - Node.js 18 或更高版本
 - Wails3 CLI
 

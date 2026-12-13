@@ -390,7 +390,7 @@ const hasResult = computed(() =>
 }
 .mode-tab.active {
   background-color: var(--el-color-primary);
-  color: var(--el-color-white);
+  color: var(--app-on-primary);
 }
 .spacer {
   flex: 1;
@@ -517,18 +517,16 @@ const hasResult = computed(() =>
   @apply flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto;
 }
 
-/* 主结果 hero */
+/* 主结果 hero：静默卡片，靠字号字重突出 */
 .result-hero {
   @apply relative p-5 rounded-2xl;
-  background: linear-gradient(
-    135deg,
-    var(--el-color-primary) 0%,
-    var(--el-color-primary-dark-2) 100%
-  );
-  color: var(--el-color-white);
+  background-color: var(--app-hero-bg);
+  border: 1px solid var(--app-border);
+  color: var(--app-hero-text);
 }
 .hero-label {
-  @apply flex items-center gap-1.5 text-sm font-medium opacity-90 mb-2;
+  @apply flex items-center gap-1.5 text-sm font-medium mb-2;
+  color: var(--app-text-secondary);
 }
 .hero-value {
   @apply text-base font-bold break-all;
@@ -541,13 +539,14 @@ const hasResult = computed(() =>
   right: 14px;
 }
 .hero-copy :deep(.el-button) {
-  background-color: color-mix(in srgb, var(--el-color-white) 20%, transparent);
-  border-color: transparent;
-  color: var(--el-color-white);
-  backdrop-filter: blur(4px);
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text-secondary);
 }
 .hero-copy :deep(.el-button:hover) {
-  background-color: color-mix(in srgb, var(--el-color-white) 30%, transparent);
+  background-color: var(--app-surface-secondary);
+  border-color: var(--app-text-tertiary);
+  color: var(--app-text-primary);
 }
 
 /* 其它算法列表 */
