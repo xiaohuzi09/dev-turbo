@@ -315,7 +315,7 @@ generate();
 <style scoped>
 /* ===== 组件级语义变量 ===== */
 .tool-page {
-  --uuid-on-primary: var(--el-color-white);
+  --uuid-on-primary: var(--app-on-primary);
   --uuid-primary-shadow: var(--app-shadow-md);
   --uuid-success: #10b981;
   --uuid-success-bg: rgba(16, 185, 129, 0.12);
@@ -389,18 +389,16 @@ generate();
   flex: 1;
 }
 
-/* ===== 最新一条大卡 ===== */
+/* ===== 最新一条大卡：静默卡片，靠等宽加粗突出 ===== */
 .latest-card {
   @apply relative flex items-center gap-3 p-4 rounded-2xl mb-3 flex-shrink-0;
-  background: linear-gradient(
-    135deg,
-    var(--el-color-primary) 0%,
-    var(--el-color-primary-dark-2) 100%
-  );
-  color: var(--uuid-on-primary);
+  background-color: var(--app-hero-bg);
+  border: 1px solid var(--app-border);
+  color: var(--app-hero-text);
 }
 .latest-label {
-  @apply flex items-center gap-1.5 text-sm font-medium opacity-90 flex-shrink-0;
+  @apply flex items-center gap-1.5 text-sm font-medium flex-shrink-0;
+  color: var(--app-text-secondary);
 }
 .latest-value {
   @apply flex-1 text-lg font-bold tracking-tight break-all;
@@ -411,23 +409,14 @@ generate();
   flex-shrink: 0;
 }
 .latest-actions :deep(.el-button) {
-  position: relative;
-  color: var(--uuid-on-primary);
-  background-color: transparent;
-  border-color: transparent;
-  overflow: hidden;
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text-secondary);
 }
-.latest-actions :deep(.el-button)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-color: var(--uuid-on-primary);
-  opacity: 0.2;
-  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: -1;
-}
-.latest-actions :deep(.el-button:hover)::before {
-  opacity: 0.3;
+.latest-actions :deep(.el-button:hover) {
+  background-color: var(--app-surface-secondary);
+  border-color: var(--app-text-tertiary);
+  color: var(--app-text-primary);
 }
 
 /* ===== 列表工具栏 ===== */

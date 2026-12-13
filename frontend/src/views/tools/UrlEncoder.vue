@@ -128,7 +128,7 @@ watch([input, mode], () => {
 }
 
 .panes {
-  @apply grid grid-cols-2 gap-4 flex-1 min-h-0;
+  @apply grid grid-cols-2 gap-3 flex-1 min-h-0;
 }
 
 .pane {

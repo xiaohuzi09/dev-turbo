@@ -372,7 +372,7 @@ onUnmounted(() => {
 .mode-tab.active {
   background-color: var(--el-color-primary);
   border-color: var(--el-color-primary);
-  color: var(--el-color-white);
+  color: var(--app-on-primary);
 }
 .main-input {
   width: 100%;
@@ -397,19 +397,16 @@ onUnmounted(() => {
   @apply flex flex-col gap-4;
 }
 
-/* 主结果 hero */
+/* 主结果 hero：静默卡片，靠大号等宽数字突出 */
 .result-hero {
   @apply relative p-5 rounded-2xl;
-  background: linear-gradient(
-    135deg,
-    var(--el-color-primary) 0%,
-    var(--el-color-primary-dark-2) 100%
-  );
-  color: var(--el-color-white);
+  background-color: var(--app-hero-bg);
+  border: 1px solid var(--app-border);
+  color: var(--app-hero-text);
 }
 .hero-label {
   @apply flex items-center gap-1.5 text-sm font-medium mb-2;
-  opacity: 0.9;
+  color: var(--app-text-secondary);
 }
 .hero-value {
   @apply text-3xl font-bold tracking-tight;
@@ -418,7 +415,7 @@ onUnmounted(() => {
 }
 .hero-meta {
   @apply flex items-center gap-2 text-sm mt-2;
-  opacity: 0.9;
+  color: var(--app-text-secondary);
 }
 .hero-meta .dot {
   opacity: 0.6;
@@ -429,13 +426,14 @@ onUnmounted(() => {
   right: 16px;
 }
 .hero-copy :deep(.el-button) {
-  background-color: color-mix(in srgb, var(--el-color-white) 20%, transparent);
-  border-color: transparent;
-  color: var(--el-color-white);
-  backdrop-filter: blur(4px);
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text-secondary);
 }
 .hero-copy :deep(.el-button:hover) {
-  background-color: color-mix(in srgb, var(--el-color-white) 30%, transparent);
+  background-color: var(--app-surface-secondary);
+  border-color: var(--app-text-tertiary);
+  color: var(--app-text-primary);
 }
 
 /* 次要格式列表 */
