@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRoute } from "vue-router";
 import { useTheme } from "@/composables/useTheme";
+import BrandMark from "@/components/BrandMark.vue";
 import { TOOLS } from "@/constants/tools";
 
 const route = useRoute();
@@ -34,7 +35,7 @@ const isActive = (path: string): boolean => {
     <header class="header">
       <div class="header-brand">
         <div class="brand-logo">
-          <span class="i-mdi-rocket-launch"></span>
+          <BrandMark />
         </div>
         <span class="brand-name">Dev Turbo</span>
       </div>
@@ -99,9 +100,13 @@ const isActive = (path: string): boolean => {
 }
 
 .brand-logo {
-  @apply w-24px h-24px rounded-[7px] flex items-center justify-center text-sm;
+  @apply w-24px h-24px rounded-[7px] flex items-center justify-center;
   background-color: var(--app-primary-light-9);
   color: var(--app-primary);
+}
+
+.brand-mark {
+  @apply block w-16px h-16px;
 }
 
 .brand-name {
