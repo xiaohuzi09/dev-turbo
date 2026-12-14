@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { ref, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import type { FormInstance, FormRules } from "element-plus";
 import type { KeyItem } from "../../../bindings/github.com/xiaohuzi09/dev-turbo/service/models";
 import { DatabaseValue, SecretValue, KeyType, KEY_TYPES } from "../../types/key";
+import CopyButton from "../../components/CopyButton.vue";
 
 // Props
 const props = defineProps<{
@@ -22,6 +23,47 @@ const visible = ref(false);
 
 // 是否编辑模式
 const isEdit = ref(false);
+
+// 私钥/公钥是否显示明文（默认掩码）
+const showPrivateKey = ref(false);
+const showPublicKey = ref(false);
+
+// 掩码文本（固定长度，不暴露原文长度）
+const SECRET_MASK = "•••••••••••••••••••••••••••••••";
+
+// 私钥文本域绑定：隐藏态只读并显示掩码，明文态显示真实值可编辑
+const privateKeyInput = computed({
+  get: () =>
+    showPrivateKey.value || !formData.value.privateKey
+      ? formData.value.privateKey
+      : SECRET_MASK,
+  set: (v: string) => {
+    if (showPrivateKey.value) formData.value.privateKey = v;
+  },
+});
+
+// 公钥文本域绑定：逻辑同私钥
+const publicKeyInput = computed({
+  get: () =>
+    showPublicKey.value || !formData.value.publicKey
+      ? formData.value.publicKey
+      : SECRET_MASK,
+  set: (v: string) => {
+    if (showPublicKey.value) formData.value.publicKey = v;
+  },
+});
+
+// 隐藏态且内容为空时，点击文本域自动切换为明文输入
+const onPrivateKeyFocus = () => {
+  if (!showPrivateKey.value && !formData.value.privateKey) {
+    showPrivateKey.value = true;
+  }
+};
+const onPublicKeyFocus = () => {
+  if (!showPublicKey.value && !formData.value.publicKey) {
+    showPublicKey.value = true;
+  }
+};
 
 // 表单引用
 const formRef = ref<FormInstance>();
@@ -149,6 +191,8 @@ watch(visible, (val) => {
 
 // 切换类型时保留公共字段（名称、描述），清空类型专属字段
 const onTypeChange = (type: KeyType) => {
+  showPrivateKey.value = false;
+  showPublicKey.value = false;
   const { name, description } = formData.value;
   formData.value = {
     name,
@@ -166,6 +210,8 @@ const onTypeChange = (type: KeyType) => {
 
 // 重置表单数据
 const resetFormData = () => {
+  showPrivateKey.value = false;
+  showPublicKey.value = false;
   formData.value = {
     name: "",
     type: "api-key",
@@ -182,6 +228,8 @@ const resetFormData = () => {
 
 // 初始化表单数据（编辑模式）
 const initFormData = (key: KeyItem) => {
+  showPrivateKey.value = false;
+  showPublicKey.value = false;
   const baseData = {
     name: key.name,
     type: key.type as KeyType,
@@ -333,20 +381,52 @@ const handleCancel = () => {
 
       <!-- 密钥类型输入 -->
       <template v-else-if="formData.type === 'secret'">
-        <el-form-item label="私钥" prop="privateKey">
+        <el-form-item prop="privateKey">
+          <template #label>
+            <span class="label-row">
+              私钥
+              <CopyButton :text="formData.privateKey" size="small" />
+              <el-button
+                link
+                type="primary"
+                size="small"
+                @click="showPrivateKey = !showPrivateKey"
+              >
+                {{ showPrivateKey ? "隐藏明文" : "显示明文" }}
+              </el-button>
+            </span>
+          </template>
           <el-input
-            v-model="formData.privateKey"
-            type="password"
-            show-password
-            placeholder="输入私钥..."
-          />
-        </el-form-item>
-        <el-form-item label="公钥（可选）">
-          <el-input
-            v-model="formData.publicKey"
+            v-model="privateKeyInput"
             type="textarea"
             :rows="4"
+            :readonly="!showPrivateKey && !!formData.privateKey"
+            placeholder="输入私钥..."
+            @focus="onPrivateKeyFocus"
+          />
+        </el-form-item>
+        <el-form-item>
+          <template #label>
+            <span class="label-row">
+              公钥（可选）
+              <CopyButton :text="formData.publicKey" size="small" />
+              <el-button
+                link
+                type="primary"
+                size="small"
+                @click="showPublicKey = !showPublicKey"
+              >
+                {{ showPublicKey ? "隐藏明文" : "显示明文" }}
+              </el-button>
+            </span>
+          </template>
+          <el-input
+            v-model="publicKeyInput"
+            type="textarea"
+            :rows="4"
+            :readonly="!showPublicKey && !!formData.publicKey"
             placeholder="输入公钥（可选）..."
+            @focus="onPublicKeyFocus"
           />
         </el-form-item>
       </template>
@@ -473,6 +553,13 @@ const handleCancel = () => {
 .key-dialog :deep(.el-textarea__inner:focus) {
   border-color: var(--el-color-primary);
   background-color: var(--app-surface);
+}
+
+/* 表单标签行（标签 + 明文切换按钮） */
+.label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* 密码框眼睛图标 */
