@@ -305,3 +305,53 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================
+   弹窗布局统一：遮罩内居中 + 内容在弹窗内部滚动
+   Element Plus 默认 .el-dialog 有 15vh 上边距且遮罩容器
+   overflow:auto，内容稍高就会让整个弹窗跟随页面滚动；
+   这里改为遮罩 flex 居中（禁止滚动），弹窗限高、仅 body 滚。
+   ============================================================ */
+.el-overlay-dialog {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.el-dialog {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  max-height: 100%;
+}
+
+.el-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.el-dialog__footer {
+  flex-shrink: 0;
+}
+
+/* ElMessageBox（确认框）同样处理：保留原有 inline 居中方式，
+   超高时仅内容区滚动，按钮始终可见 */
+.el-message-box {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  max-height: calc(100vh - 32px);
+}
+
+.el-message-box__content {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.el-message-box__btns {
+  flex-shrink: 0;
+}
