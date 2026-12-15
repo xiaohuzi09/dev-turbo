@@ -52,3 +52,193 @@ export class KeyItem {
         return new KeyItem($$parsedSource as Partial<KeyItem>);
     }
 }
+
+/**
+ * SshKeyPair SSH 密钥对生成结果
+ */
+export class SshKeyPair {
+    "algorithm": string;
+
+    /**
+     * OpenSSH 格式 PEM
+     */
+    "privateKey": string;
+
+    /**
+     * authorized_keys 单行
+     */
+    "publicKey": string;
+
+    /**
+     * SHA256 指纹
+     */
+    "fingerprint": string;
+
+    /** Creates a new SshKeyPair instance. */
+    constructor($$source: Partial<SshKeyPair> = {}) {
+        if (!("algorithm" in $$source)) {
+            this["algorithm"] = "";
+        }
+        if (!("privateKey" in $$source)) {
+            this["privateKey"] = "";
+        }
+        if (!("publicKey" in $$source)) {
+            this["publicKey"] = "";
+        }
+        if (!("fingerprint" in $$source)) {
+            this["fingerprint"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SshKeyPair instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SshKeyPair {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SshKeyPair($$parsedSource as Partial<SshKeyPair>);
+    }
+}
+
+/**
+ * SshKeyRequest SSH 密钥对生成参数
+ */
+export class SshKeyRequest {
+    /**
+     * ed25519（默认）/ rsa
+     */
+    "algorithm": string;
+
+    /**
+     * RSA 位数：2048 / 3072 / 4096
+     */
+    "bits": number;
+
+    /**
+     * 密钥备注（默认取密钥名称）
+     */
+    "comment": string;
+
+    /** Creates a new SshKeyRequest instance. */
+    constructor($$source: Partial<SshKeyRequest> = {}) {
+        if (!("algorithm" in $$source)) {
+            this["algorithm"] = "";
+        }
+        if (!("bits" in $$source)) {
+            this["bits"] = 0;
+        }
+        if (!("comment" in $$source)) {
+            this["comment"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SshKeyRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SshKeyRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SshKeyRequest($$parsedSource as Partial<SshKeyRequest>);
+    }
+}
+
+/**
+ * TotpParams TOTP 参数（支持从 otpauth:// 链接解析）
+ */
+export class TotpParams {
+    /**
+     * Base32 编码的密钥
+     */
+    "secret": string;
+
+    /**
+     * 验证码位数，默认 6
+     */
+    "digits": number;
+
+    /**
+     * 有效期（秒），默认 30
+     */
+    "period": number;
+
+    /**
+     * SHA1（默认）/ SHA256 / SHA512
+     */
+    "algorithm": string;
+
+    /**
+     * 服务方（可选）
+     */
+    "issuer": string;
+
+    /**
+     * 账号（可选）
+     */
+    "account": string;
+
+    /** Creates a new TotpParams instance. */
+    constructor($$source: Partial<TotpParams> = {}) {
+        if (!("secret" in $$source)) {
+            this["secret"] = "";
+        }
+        if (!("digits" in $$source)) {
+            this["digits"] = 0;
+        }
+        if (!("period" in $$source)) {
+            this["period"] = 0;
+        }
+        if (!("algorithm" in $$source)) {
+            this["algorithm"] = "";
+        }
+        if (!("issuer" in $$source)) {
+            this["issuer"] = "";
+        }
+        if (!("account" in $$source)) {
+            this["account"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TotpParams instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TotpParams {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TotpParams($$parsedSource as Partial<TotpParams>);
+    }
+}
+
+/**
+ * TotpResult TOTP 生成结果
+ */
+export class TotpResult {
+    "code": string;
+    "period": number;
+    "remainingSeconds": number;
+
+    /** Creates a new TotpResult instance. */
+    constructor($$source: Partial<TotpResult> = {}) {
+        if (!("code" in $$source)) {
+            this["code"] = "";
+        }
+        if (!("period" in $$source)) {
+            this["period"] = 0;
+        }
+        if (!("remainingSeconds" in $$source)) {
+            this["remainingSeconds"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TotpResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TotpResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TotpResult($$parsedSource as Partial<TotpResult>);
+    }
+}

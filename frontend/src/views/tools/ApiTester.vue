@@ -512,7 +512,7 @@ onMounted(loadHistory);
 <style scoped>
 /* ===== 组件级语义变量 ===== */
 .tool-page {
-  --api-on-primary: var(--el-color-white);
+  --api-on-primary: var(--app-on-primary);
   --api-success: var(--app-success);
   --api-success-bg: color-mix(in srgb, var(--app-success) 12%, transparent);
   --api-warning: var(--app-warning);
@@ -526,7 +526,7 @@ onMounted(loadHistory);
 }
 
 .api-layout {
-  @apply flex gap-4 flex-1 min-h-0;
+  @apply flex gap-3 flex-1 min-h-0;
 }
 
 /* ===== 左侧请求面板 ===== */

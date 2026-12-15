@@ -25,7 +25,6 @@ export default defineConfig({
   // 这些图标通过变量/对象动态绑定（如 :class="item.icon"），
   // 无法被 UnoCSS 静态扫描，必须显式 safelist
   safelist: [
-    'i-mdi-rocket-launch',
     'i-mdi-home-assistant',
     'i-mdi-key-chain',
     'i-mdi-tools',
@@ -43,5 +42,6 @@ export default defineConfig({
     'i-mdi-hand-wave',
     'i-mdi-flash',
     'i-mdi-api',
+    'i-mdi-lock',
   ],
 })

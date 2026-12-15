@@ -1,11 +1,27 @@
+/* ============================================================
+   Dev Turbo 设计系统 — 「纯石墨 · 黑白灰」
+   单色界面：主色即墨色（浅色模式近黑、暗色模式近白），
+   层次靠发丝边框与留白，不靠阴影与彩色装饰；
+   仅保留语义反馈色（成功/警告/危险）与 HTTP 方法约定色。
+
+   注意：本文件必须在 element-plus 样式之后引入（见 main.ts），
+   以同特异性后置覆盖 Element 变量，因此不需要 !important。
+   ============================================================ */
+
 :root {
   color-scheme: light dark;
 
-  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans",
-    "Helvetica Neue", sans-serif;
+  /* 字体：系统栈提供真实字重（此前仅注册 Inter 单一字重，
+     加上 font-synthesis: none 会导致标题无法加粗） */
+  --app-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui,
+    "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Helvetica Neue", Arial, sans-serif;
+  --app-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  font-family: var(--app-font-sans);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   font-weight: 400;
 
   color: var(--app-text-primary);
@@ -17,86 +33,175 @@
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
 
-  /* Primary */
-  --app-primary: #2563eb;
-  --app-primary-light-9: #eff6ff;
-  --app-primary-light-8: #dbeafe;
-  --app-primary-light-7: #bfdbfe;
-  --app-primary-dark-2: #1d4ed8;
+  /* ===== 主色：墨（近黑，无色相）===== */
+  --app-primary: #1a1a1e;
+  --app-primary-strong: #000000; /* hover：浅色模式加深 */
+  --app-primary-light-9: #ededee;
+  --app-primary-light-8: #e0e0e2;
+  --app-primary-light-7: #cfcfd1;
+  --app-primary-dark-2: #000000; /* 兼容旧引用，同 strong */
   --app-on-primary: #ffffff;
 
-  /* Semantic */
-  --app-success: #10b981;
-  --app-warning: #f59e0b;
-  --app-danger: #ef4444;
-  --app-info: #64748b;
+  /* ===== 语义色（低饱和）===== */
+  --app-success: #0e9f6e;
+  --app-warning: #d97706;
+  --app-danger: #dc2626;
+  --app-info: #6e6e77;
 
-  /* Neutral - light */
-  --app-bg: #f8fafc;
+  /* ===== 中性色：石墨（无蓝调）===== */
+  --app-bg: #f4f4f5;
   --app-surface: #ffffff;
-  --app-surface-secondary: #f1f5f9;
-  --app-border: #e2e8f0;
-  --app-border-light: #f1f5f9;
-  --app-text-primary: #0f172a;
-  --app-text-secondary: #64748b;
-  --app-text-tertiary: #94a3b8;
+  --app-surface-secondary: #fafafa;
+  --app-border: #e5e5e8;
+  --app-border-light: #f0f0f2; /* 发丝线 */
+  --app-text-primary: #1a1a1e;
+  --app-text-secondary: #5b5b63;
+  --app-text-tertiary: #9d9da6;
 
-  /* Radius */
+  /* ===== 圆角（收紧一档，仪器感）===== */
   --app-radius-xs: 4px;
-  --app-radius-sm: 8px;
-  --app-radius: 12px;
-  --app-radius-lg: 16px;
-  --app-radius-xl: 20px;
+  --app-radius-sm: 6px;
+  --app-radius: 8px;
+  --app-radius-lg: 12px;
+  --app-radius-xl: 16px;
 
-  /* Shadows */
-  --app-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --app-shadow-md:
-    0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-  --app-shadow-lg:
-    0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+  /* ===== 阴影：仅浮层使用；平面层次靠边框 ===== */
+  --app-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04);
+  --app-shadow-md: 0 4px 16px rgb(0 0 0 / 0.08);
+  --app-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.12);
 
-  /* Motion */
-  --app-transition-fast: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  --app-transition: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* ===== 动效：只做颜色 / 透明度过渡 ===== */
+  --app-transition-fast: 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  --app-transition: 220ms cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Element Plus overrides */
-  --el-color-primary: #2563eb !important;
-  --el-color-primary-light-3: #60a5fa !important;
-  --el-color-primary-light-5: #93c5fd !important;
-  --el-color-primary-light-7: #bfdbfe !important;
-  --el-color-primary-light-8: #dbeafe !important;
-  --el-color-primary-light-9: #eff6ff !important;
-  --el-color-primary-dark-2: #1d4ed8 !important;
+  /* ===== Element Plus 对齐（仅浅色梯度，模式无关映射见文件末尾）===== */
+  --el-color-primary-light-3: #4b4b4d;
+  --el-color-primary-light-5: #8d8d8f;
+  --el-color-primary-light-7: #c9c9ca;
+  --el-color-primary-light-8: #dbdbdc;
+  --el-color-primary-light-9: #ededee;
 
-  --el-color-success: #10b981 !important;
-  --el-color-warning: #f59e0b !important;
-  --el-color-danger: #ef4444 !important;
-  --el-color-info: #64748b !important;
+  --el-color-success-light-9: #ebf7f2;
+  --el-color-warning-light-9: #faf3e9;
+  --el-color-danger-light-9: #fbeeec;
+  --el-color-info-light-9: #f4f4f5;
 
-  /* Code highlight */
-  --app-code-key: #2563eb;
-  --app-code-string: #16a34a;
-  --app-code-number: #ea580c;
-  --app-code-bool: #9333ea;
+  /* ===== 代码高亮：灰阶四步（深→浅）===== */
+  --app-code-key: #1a1a1e;
+  --app-code-string: #52525a;
+  --app-code-number: #8a8a92;
+  --app-code-bool: #3d3d44;
+
+  /* ===== 结果 hero 大卡：不做大面积反色色块，统一为静默卡片 ===== */
+  --app-hero-bg: var(--app-surface-secondary);
+  --app-hero-text: var(--app-text-primary);
 }
 
+/* 暗色模式：石墨底 + 近白主色（墨的反相）。
+   注意 Element 的 light-N 在暗色下应向底色混合（而非变亮的粉彩），
+   这里必须显式覆盖，否则 :root 的浅色值会在暗色下过亮 */
 html.dark {
-  --app-code-key: #6ba7ff;
-  --app-code-string: #4ade80;
-  --app-code-number: #fb923c;
-  --app-code-bool: #c084fc;
-  --app-bg: #0f172a;
-  --app-surface: #1e293b;
-  --app-surface-secondary: #334155;
-  --app-border: #334155;
-  --app-border-light: #1e293b;
-  --app-text-primary: #f8fafc;
-  --app-text-secondary: #94a3b8;
-  --app-text-tertiary: #64748b;
+  --app-primary: #ececee;
+  --app-primary-strong: #ffffff; /* hover：暗色模式提亮 */
+  --app-primary-light-9: #262629;
+  --app-primary-light-8: #2e2e31;
+  --app-primary-light-7: #3a3a3d;
+  --app-primary-dark-2: #ffffff;
+  --app-on-primary: #17171a; /* 亮底主按钮上用墨色文字 */
+
+  --app-success: #3ab586;
+  --app-warning: #e0994f;
+  --app-danger: #e5564e;
+  --app-info: #8b8b93;
+
+  --app-bg: #111113;
+  --app-surface: #18181b;
+  --app-surface-secondary: #1f1f23;
+  --app-border: #303034;
+  --app-border-light: #232326;
+  --app-text-primary: #f2f2f4;
+  --app-text-secondary: #a0a0a8;
+  --app-text-tertiary: #74747c;
 
   --app-shadow-sm: none;
-  --app-shadow-md: none;
-  --app-shadow-lg: none;
+  --app-shadow-md: 0 4px 16px rgb(0 0 0 / 0.4);
+  --app-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.5);
+
+  /* Element 文本变量在暗色下提一档，避免占位/描述文字过暗 */
+  --el-text-color-placeholder: #9a9ca1;
+  --el-text-color-secondary: #a8aab0;
+
+  /* Element light-N 暗色梯度（近白主色向底色混合的灰阶） */
+  --el-color-primary-light-3: #afafb0;
+  --el-color-primary-light-5: #8b8b8c;
+  --el-color-primary-light-7: #676768;
+  --el-color-primary-light-8: #59595a;
+  --el-color-primary-light-9: #2a2a2b;
+  --el-color-success-light-9: #16241d;
+  --el-color-warning-light-9: #292118;
+  --el-color-danger-light-9: #2e1d1c;
+  --el-color-info-light-9: #1f1f23;
+
+  --app-code-key: #f2f2f4;
+  --app-code-string: #a0a0a8;
+  --app-code-number: #6d6d75;
+  --app-code-bool: #c9c9cd;
+}
+
+/* 暗色下主按钮为白底 + 墨色文字（浅色模式墨底白字，与默认一致） */
+.el-button--primary {
+  --el-button-text-color: var(--app-on-primary);
+  --el-button-hover-text-color: var(--app-on-primary);
+  --el-button-disabled-text-color: var(--app-on-primary);
+}
+
+/* 空状态描述文字提亮一档（黑白灰下避免过暗） */
+.el-empty__description p {
+  color: var(--app-text-secondary);
+}
+
+/* 暗色下默认插图为浅灰填充，几乎融入背景，整体重着为中灰 */
+html.dark .el-empty__image svg path {
+  fill: #3d3d42;
+}
+
+/* ===== Element 对齐（模式无关映射）=====
+   必须同时声明 :root 与 html.dark：Element 的暗色变量表使用
+   html.dark 选择器（特异性高于 :root），只在 :root 声明会被
+   Element 暗色默认值（如 #409eff 蓝）反超 */
+:root,
+html.dark {
+  --el-color-primary: var(--app-primary);
+  --el-color-primary-dark-2: var(--app-primary-strong);
+  --el-color-success: var(--app-success);
+  --el-color-warning: var(--app-warning);
+  --el-color-danger: var(--app-danger);
+  --el-color-info: var(--app-info);
+  --el-border-radius-base: 6px;
+  --el-border-radius-small: 4px;
+  --el-font-family: var(--app-font-sans);
+}
+
+/* 暗色下主色接近白色：主色表面上的勾选标记/文字必须是墨色 */
+html.dark .el-checkbox__input.is-checked .el-checkbox__inner {
+  --el-checkbox-checked-icon-color: var(--app-on-primary);
+}
+
+html.dark .el-radio__input.is-checked .el-radio__inner::after {
+  background-color: var(--app-on-primary);
+}
+
+html.dark .el-radio-button__original-radio:checked + .el-radio-button__inner {
+  color: var(--app-on-primary);
+}
+
+html.dark .el-switch.is-checked .el-switch__core .el-switch__action {
+  background-color: var(--app-on-primary);
+  color: var(--app-on-primary);
+}
+
+html.dark .el-date-table td.current:not(.disabled) .el-date-table-cell__text {
+  color: var(--app-on-primary);
 }
 
 *,
@@ -110,17 +215,11 @@ html.dark {
   -webkit-tap-highlight-color: transparent;
 }
 
-@font-face {
-  font-family: "Inter";
-  font-style: normal;
-  font-weight: 400;
-  src: local(""), url("./Inter-Medium.ttf") format("truetype");
-}
-
 h1 {
   font-size: 24px;
   line-height: 1.25;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--app-text-primary);
 }
 
@@ -128,12 +227,13 @@ h2 {
   font-size: 20px;
   line-height: 1.3;
   font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--app-text-primary);
 }
 
 h3 {
   font-size: 16px;
-  line-height: 1.375;
+  line-height: 1.4;
   font-weight: 600;
   color: var(--app-text-primary);
 }
@@ -145,7 +245,7 @@ a {
 }
 
 a:hover {
-  color: var(--app-primary-dark-2);
+  color: var(--app-primary-strong);
 }
 
 html,
@@ -180,7 +280,7 @@ button {
   color: var(--app-text-primary);
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: var(--app-radius);
+  border-radius: var(--app-radius-sm);
   cursor: pointer;
   transition:
     background-color var(--app-transition-fast),
@@ -197,15 +297,61 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-.result {
-  height: 20px;
-  line-height: 20px;
-  margin: 1.5rem auto;
-  text-align: center;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-.footer {
-  margin-top: 1rem;
-  align-content: center;
-  text-align: center;
+/* ============================================================
+   弹窗布局统一：遮罩内居中 + 内容在弹窗内部滚动
+   Element Plus 默认 .el-dialog 有 15vh 上边距且遮罩容器
+   overflow:auto，内容稍高就会让整个弹窗跟随页面滚动；
+   这里改为遮罩 flex 居中（禁止滚动），弹窗限高、仅 body 滚。
+   ============================================================ */
+.el-overlay-dialog {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.el-dialog {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  max-height: 100%;
+}
+
+.el-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.el-dialog__footer {
+  flex-shrink: 0;
+}
+
+/* ElMessageBox（确认框）同样处理：保留原有 inline 居中方式，
+   超高时仅内容区滚动，按钮始终可见 */
+.el-message-box {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  max-height: calc(100vh - 32px);
+}
+
+.el-message-box__content {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.el-message-box__btns {
+  flex-shrink: 0;
 }

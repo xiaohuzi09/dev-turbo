@@ -452,7 +452,7 @@ const selectedMatch = ref<number | null>(null);
 .flag-chip.active {
   background-color: var(--el-color-primary);
   border-color: var(--el-color-primary);
-  color: var(--el-color-white);
+  color: var(--app-on-primary);
 }
 .flag-letter {
   @apply text-xs font-bold font-mono;
@@ -482,7 +482,7 @@ const selectedMatch = ref<number | null>(null);
 .preset-chip:hover {
   background-color: var(--el-color-primary);
   border-color: var(--el-color-primary);
-  color: var(--el-color-white);
+  color: var(--app-on-primary);
 }
 
 /* ===== 测试文本区 ===== */

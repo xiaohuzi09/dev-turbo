@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRoute } from "vue-router";
 import { useTheme } from "@/composables/useTheme";
+import BrandMark from "@/components/BrandMark.vue";
 import { TOOLS } from "@/constants/tools";
 
 const route = useRoute();
@@ -34,11 +35,9 @@ const isActive = (path: string): boolean => {
     <header class="header">
       <div class="header-brand">
         <div class="brand-logo">
-          <span class="i-mdi-rocket-launch"></span>
+          <BrandMark />
         </div>
-        <div class="brand-text">
-          <h1>Dev Turbo</h1>
-        </div>
+        <span class="brand-name">Dev Turbo</span>
       </div>
       <div class="header-actions">
         <button
@@ -46,8 +45,8 @@ const isActive = (path: string): boolean => {
           @click="toggle"
           :title="isDark ? '切换到亮色模式' : '切换到黑暗模式'"
         >
-          <span v-if="isDark" class="i-carbon-sun icon-rotate"></span>
-          <span v-else class="i-carbon-moon icon-rotate"></span>
+          <span v-if="isDark" class="i-carbon-sun"></span>
+          <span v-else class="i-carbon-moon"></span>
         </button>
       </div>
     </header>
@@ -73,7 +72,7 @@ const isActive = (path: string): boolean => {
       <main class="main-content">
         <div class="card">
           <router-view v-slot="{ Component }">
-            <transition name="fade-slide" mode="out-in">
+            <transition name="fade" mode="out-in">
               <component :is="Component" />
             </transition>
           </router-view>
@@ -91,76 +90,72 @@ const isActive = (path: string): boolean => {
 
 /* Header */
 .header {
-  @apply w-full h-56px pl-100px pr-5 box-border flex items-center justify-between flex-shrink-0 z-10;
+  @apply w-full h-52px pl-100px pr-4 box-border flex items-center justify-between flex-shrink-0 z-10;
   background-color: var(--app-surface);
   border-bottom: 1px solid var(--app-border);
 }
 
 .header-brand {
-  @apply flex items-center gap-3;
+  @apply flex items-center gap-2.5;
 }
 
 .brand-logo {
-  @apply flex items-center justify-center text-lg;
+  @apply w-24px h-24px rounded-[7px] flex items-center justify-center;
+  background-color: var(--app-primary-light-9);
   color: var(--app-primary);
 }
 
-.brand-text h1 {
-  @apply text-base font-bold m-0 tracking-tight;
+.brand-mark {
+  @apply block w-16px h-16px;
+}
+
+.brand-name {
+  @apply text-sm font-semibold tracking-tight;
   color: var(--app-text-primary);
 }
 
 .header-actions {
-  @apply flex items-center gap-2;
+  @apply flex items-center gap-1;
 }
 
 .theme-toggle {
-  @apply w-10 h-10 rounded-[10px] flex items-center justify-center cursor-pointer text-lg;
-  background-color: var(--app-surface-secondary);
-  color: var(--app-text-secondary);
-  border: 1px solid transparent;
-  transition: all var(--app-transition-fast);
+  @apply w-36px h-36px rounded-[8px] flex items-center justify-center cursor-pointer text-base;
+  background-color: transparent;
+  border: none;
+  color: var(--app-text-tertiary);
+  transition:
+    background-color var(--app-transition-fast),
+    color var(--app-transition-fast);
 }
 
 .theme-toggle:hover {
-  background-color: var(--app-primary);
-  color: var(--app-on-primary);
-  transform: scale(1.05);
-}
-
-.theme-toggle:active {
-  transform: scale(0.95);
-}
-
-.icon-rotate {
-  transition: transform 400ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.theme-toggle:hover .icon-rotate {
-  transform: rotate(180deg);
+  background-color: var(--app-surface-secondary);
+  color: var(--app-text-primary);
 }
 
 /* Content */
 .content {
-  @apply w-full flex-1 flex flex-row gap-4 p-5 box-border overflow-hidden min-h-0;
+  @apply w-full flex-1 flex flex-row gap-3 p-4 box-border overflow-hidden min-h-0;
 }
 
 /* Sidebar */
 .sidebar {
-  @apply w-[180px] flex-shrink-0 self-stretch rounded-2xl flex flex-col overflow-hidden;
+  @apply w-[184px] flex-shrink-0 self-stretch rounded-[12px] flex flex-col overflow-hidden;
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
 }
 
 .nav-scroll {
-  @apply flex-1 overflow-y-auto p-3 flex flex-col gap-1;
+  @apply flex-1 overflow-y-auto py-3 px-2 flex flex-col gap-0.5;
 }
 
 .nav-item {
-  @apply flex items-center gap-3 px-3 py-2 rounded-[10px] text-sm no-underline cursor-pointer;
+  @apply flex items-center gap-3 px-3 py-2 rounded-[8px] text-sm no-underline cursor-pointer;
   color: var(--app-text-secondary);
   font-weight: 500;
-  transition: all var(--app-transition-fast);
+  transition:
+    background-color var(--app-transition-fast),
+    color var(--app-transition-fast);
 }
 
 .nav-item:hover {
@@ -169,22 +164,18 @@ const isActive = (path: string): boolean => {
 }
 
 .nav-item.active {
-  background-color: var(--app-primary);
-  color: var(--app-on-primary);
+  background-color: var(--app-primary-light-9);
+  color: var(--app-primary);
+  box-shadow: inset 2px 0 0 var(--app-primary);
 }
 
 .nav-item.active:hover {
-  background-color: var(--app-primary-dark-2);
-  color: var(--app-on-primary);
+  background-color: var(--app-primary-light-8);
+  color: var(--app-primary);
 }
 
 .nav-item-icon {
   @apply text-lg flex-shrink-0;
-  transition: transform var(--app-transition-fast);
-}
-
-.nav-item:hover .nav-item-icon {
-  transform: scale(1.1);
 }
 
 .nav-item-label {
@@ -193,30 +184,23 @@ const isActive = (path: string): boolean => {
 
 /* Main */
 .main-content {
-  @apply flex-1 h-full min-h-0 rounded-2xl flex flex-col;
+  @apply flex-1 h-full min-h-0 rounded-[12px] flex flex-col;
 }
 
 .card {
-  @apply w-full flex-1 min-h-0 rounded-2xl overflow-hidden;
+  @apply w-full flex-1 min-h-0 rounded-[12px] overflow-hidden;
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
 }
 
-/* Route transition */
-.fade-slide-enter-active,
-.fade-slide-leave-active {
-  transition:
-    opacity 250ms cubic-bezier(0.4, 0, 0.2, 1),
-    transform 250ms cubic-bezier(0.4, 0, 0.2, 1);
+/* Route transition：仅淡入淡出 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.fade-slide-enter-from {
+.fade-enter-from,
+.fade-leave-to {
   opacity: 0;
-  transform: translateY(8px);
-}
-
-.fade-slide-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
 }
 </style>
