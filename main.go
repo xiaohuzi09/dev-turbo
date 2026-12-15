@@ -37,6 +37,8 @@ func main() {
 		Services: []application.Service{
 			application.NewService(&service.GreetService{}),
 			application.NewService(keyService),
+			application.NewService(&service.TotpService{}),
+			application.NewService(&service.SshService{}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

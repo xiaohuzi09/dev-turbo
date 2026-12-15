@@ -15,7 +15,13 @@ import * as KeyService from "../../../bindings/github.com/xiaohuzi09/dev-turbo/s
 import type { KeyItem } from "../../../bindings/github.com/xiaohuzi09/dev-turbo/service/models";
 import { useClipboard } from "../../composables/useClipboard";
 import { getErrorMessage, formatDateTime } from "../../utils";
-import { DatabaseValue, SecretValue, KEY_TYPES } from "../../types/key";
+import {
+  DatabaseValue,
+  SecretValue,
+  TotpValue,
+  KEY_TYPES,
+} from "../../types/key";
+import TotpCode from "../../components/TotpCode.vue";
 import KeyDialog from "./KeyDialog.vue";
 
 const { copy } = useClipboard();
@@ -190,6 +196,15 @@ const copyPublicKey = (item: KeyItem) => {
   if (parsed?.publicKey) copy(parsed.publicKey);
   else ElMessage.warning("公钥未设置");
 };
+const copyTotpSecret = (item: KeyItem) => {
+  const parsed = parsedCache.value[item.id] as TotpValue | null;
+  const secret = parsed?.secret || "";
+  if (!secret) {
+    ElMessage.warning("密钥为空");
+    return;
+  }
+  copy(secret);
+};
 
 const getKeyTypeLabel = (type: string) =>
   KEY_TYPES.find((t) => t.value === type)?.label || type;
@@ -274,7 +289,14 @@ onMounted(() => {
               {{ getKeyTypeLabel(item.type) }}
             </el-tag>
             <span class="row-name">{{ item.name }}</span>
-            <span class="row-preview mono min-w-0">{{ previewText(item) }}</span>
+            <!-- TOTP 在列表行直接展示实时验证码 -->
+            <span
+              v-if="item.type === 'totp'"
+              class="row-preview totp-row min-w-0"
+            >
+              <TotpCode :value="parsedCache[item.id]" size="sm" />
+            </span>
+            <span v-else class="row-preview mono min-w-0">{{ previewText(item) }}</span>
             <div class="row-actions" @click.stop>
               <el-icon
                 class="action-icon"
@@ -358,6 +380,54 @@ onMounted(() => {
                   <div class="detail-value-row">
                     <span class="detail-value mono break">{{ parsedCache[item.id]?.publicKey || '未设置' }}</span>
                     <el-icon v-if="parsedCache[item.id]?.publicKey" class="action-icon" @click="copyPublicKey(item)"><CopyDocument /></el-icon>
+                  </div>
+                </div>
+              </template>
+
+              <!-- TOTP 类型 -->
+              <template v-else-if="item.type === 'totp'">
+                <div class="detail-field full">
+                  <span class="detail-label">动态验证码</span>
+                  <div class="totp-detail-code">
+                    <TotpCode :value="parsedCache[item.id]" size="lg" show-copy />
+                  </div>
+                </div>
+                <div class="detail-grid responsive">
+                  <div class="detail-field">
+                    <span class="detail-label">服务方</span>
+                    <div class="detail-value-row">
+                      <span class="detail-value mono">{{ parsedCache[item.id]?.issuer || '—' }}</span>
+                      <el-icon v-if="parsedCache[item.id]?.issuer" class="action-icon" @click="copyField(parsedCache[item.id]?.issuer)"><CopyDocument /></el-icon>
+                    </div>
+                  </div>
+                  <div class="detail-field">
+                    <span class="detail-label">账号</span>
+                    <div class="detail-value-row">
+                      <span class="detail-value mono">{{ parsedCache[item.id]?.account || '—' }}</span>
+                      <el-icon v-if="parsedCache[item.id]?.account" class="action-icon" @click="copyField(parsedCache[item.id]?.account)"><CopyDocument /></el-icon>
+                    </div>
+                  </div>
+                  <div class="detail-field">
+                    <span class="detail-label">参数</span>
+                    <div class="detail-value-row">
+                      <span class="detail-value mono">
+                        {{ parsedCache[item.id]?.digits || 6 }} 位 ·
+                        {{ parsedCache[item.id]?.period || 30 }} 秒 ·
+                        {{ parsedCache[item.id]?.algorithm || 'SHA1' }}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="detail-field">
+                    <span class="detail-label">密钥</span>
+                    <div class="detail-value-row">
+                      <span class="detail-value mono break">
+                        {{ showValues[item.id] ? (parsedCache[item.id]?.secret || '') : '••••••••••••••••••••••••••••••••' }}
+                      </span>
+                      <el-icon class="action-icon" @click="toggleShowValue(item.id)">
+                        <View v-if="!showValues[item.id]" /><Hide v-else />
+                      </el-icon>
+                      <el-icon class="action-icon" @click="copyTotpSecret(item)"><CopyDocument /></el-icon>
+                    </div>
                   </div>
                 </div>
               </template>
@@ -478,6 +548,14 @@ onMounted(() => {
 }
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* TOTP 行内验证码 */
+.totp-row {
+  @apply flex items-center;
+}
+.totp-detail-code {
+  @apply py-2;
 }
 
 /* 操作区 */

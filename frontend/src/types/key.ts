@@ -1,4 +1,10 @@
-export type KeyType = "api-key" | "secret" | "database" | "token" | "other";
+export type KeyType =
+  | "api-key"
+  | "secret"
+  | "database"
+  | "token"
+  | "totp"
+  | "other";
 
 export interface DatabaseValue {
   accountType: string;
@@ -12,10 +18,19 @@ export interface SecretValue {
   publicKey: string;
 }
 
+export interface TotpValue {
+  secret: string;
+  digits: number;
+  period: number;
+  algorithm: string;
+  issuer: string;
+  account: string;
+}
+
 export interface KeyTypeOption {
   value: KeyType;
   label: string;
-  tagType: "" | "primary" | "success" | "warning" | "info";
+  tagType: "" | "primary" | "success" | "warning" | "info" | "danger";
 }
 
 export const KEY_TYPES: KeyTypeOption[] = [
@@ -23,5 +38,6 @@ export const KEY_TYPES: KeyTypeOption[] = [
   { value: "secret", label: "密钥", tagType: "success" },
   { value: "database", label: "数据库", tagType: "warning" },
   { value: "token", label: "Token", tagType: "info" },
+  { value: "totp", label: "TOTP", tagType: "danger" },
   { value: "other", label: "其他", tagType: "" },
 ];

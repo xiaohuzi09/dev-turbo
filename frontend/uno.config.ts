@@ -42,5 +42,6 @@ export default defineConfig({
     'i-mdi-hand-wave',
     'i-mdi-flash',
     'i-mdi-api',
+    'i-mdi-lock',
   ],
 })

@@ -3,11 +3,19 @@
 
 import * as GreetService from "./greetservice.js";
 import * as KeyService from "./keyservice.js";
+import * as SshService from "./sshservice.js";
+import * as TotpService from "./totpservice.js";
 export {
     GreetService,
-    KeyService
+    KeyService,
+    SshService,
+    TotpService
 };
 
 export {
-    KeyItem
+    KeyItem,
+    SshKeyPair,
+    SshKeyRequest,
+    TotpParams,
+    TotpResult
 } from "./models.js";
