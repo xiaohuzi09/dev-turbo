@@ -389,8 +389,11 @@ watch(indent, () => {
 /* 代码输入框 */
 .code-input {
   flex: 1;
+  min-height: 0;
 }
 .code-input :deep(.el-textarea__inner) {
+  /* 继承 wrapper 的高度，撑满整个 pane（默认只有 2 行高） */
+  height: 100%;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
   line-height: 1.6;
