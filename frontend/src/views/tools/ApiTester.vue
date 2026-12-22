@@ -278,227 +278,199 @@ onMounted(loadHistory);
 </script>
 
 <template>
-  <ToolPage
+<ToolPage
     title="API 请求调试"
     description="发送 HTTP 请求，查看响应，支持 Headers / Body / 历史记录"
     icon="i-mdi-api"
   >
-    <div class="api-layout">
-      <!-- ===== 左侧：请求配置 ===== -->
-      <div class="req-panel">
-        <!-- URL 行 -->
-        <div class="url-bar">
-          <div class="method-wrap" :style="{ '--mc': methodColor }">
-            <select v-model="method" class="method-select">
-              <option v-for="m in methods" :key="m.value" :value="m.value">{{ m.value }}</option>
-            </select>
-          </div>
-          <input
-            v-model="url"
-            class="url-input mono"
-            placeholder="https://api.example.com/endpoint"
-            @keyup.enter="send"
-          />
-          <button class="send-btn" :disabled="loading" @click="send">
-            <span v-if="loading" class="i-mdi-loading spin"></span>
-            <span v-else>发送</span>
-          </button>
-        </div>
-
-        <!-- 预设 -->
-        <div class="quick-row">
-          <span class="quick-label">快速</span>
-          <button
-            v-for="p in presets"
-            :key="p.name"
-            class="preset-chip"
-            @click="applyPreset(p)"
-          >{{ p.name }}</button>
-        </div>
-
-        <!-- Tab 切换：Headers / Body / 历史 -->
-        <div class="tab-bar">
-          <button
-            class="tab-btn"
-            :class="{ active: activeTab === 'headers' }"
-            @click="activeTab = 'headers'"
-          >
-            请求头<span v-if="enabledHeaderCount" class="tab-badge">{{ enabledHeaderCount }}</span>
-          </button>
-          <button
-            class="tab-btn"
-            :class="{ active: activeTab === 'body' }"
-            @click="activeTab = 'body'"
-          >
-            Body
-          </button>
-          <button
-            class="tab-btn"
-            :class="{ active: activeTab === 'history' }"
-            @click="activeTab = 'history'"
-          >
-            历史<span v-if="history.length" class="tab-badge">{{ history.length }}</span>
-          </button>
-        </div>
-
-        <!-- Tab 内容 -->
-        <div class="tab-content">
-          <!-- Headers -->
-          <div v-show="activeTab === 'headers'" class="kv-section">
-            <div v-for="(h, i) in headers" :key="i" class="kv-row">
-              <input v-model="h.enabled" type="checkbox" class="kv-check" />
-              <input v-model="h.key" placeholder="Header 名" class="kv-input" />
-              <input v-model="h.value" placeholder="值" class="kv-input mono" />
-              <button class="kv-del" @click="removeHeader(i)" v-if="headers.length > 1" title="删除">
-                <span class="i-mdi-close"></span>
-              </button>
+    <div class="api-tool">
+      <div class="api-layout">
+        <!-- 左侧：请求配置 -->
+        <div class="req-panel">
+          <div class="url-bar">
+            <div class="method-wrap" :style="{ '--mc': methodColor }">
+              <select v-model="method" class="method-select">
+                <option v-for="m in methods" :key="m.value" :value="m.value">{{ m.value }}</option>
+              </select>
             </div>
-            <button class="add-btn" @click="addHeader">
-              <span class="i-mdi-plus"></span> 添加 Header
-            </button>
+            <input
+              v-model="url"
+              class="url-input mono"
+              placeholder="https://api.example.com/endpoint"
+              @keyup.enter="send"
+            />
+            <el-button type="primary" size="large" :loading="loading" class="send-el-btn" @click="send">
+              发送
+            </el-button>
           </div>
 
-          <!-- Body -->
-          <div v-show="activeTab === 'body'" class="body-section">
-            <template v-if="method === 'GET' || method === 'DELETE'">
-              <div class="body-disabled">
-                <span class="i-mdi-information-outline"></span>
-                <span>{{ method }} 请求通常不需要 Body</span>
+          <div class="quick-row">
+            <span class="tool-label">快速</span>
+            <div class="quick-chips">
+              <button v-for="p in presets" :key="p.name" class="chip" @click="applyPreset(p)">{{ p.name }}</button>
+            </div>
+          </div>
+
+          <div class="panel req-tabs-panel">
+            <div class="panel-head req-tabs-head">
+              <div class="seg-bar">
+                <button class="seg-item" :class="{ active: activeTab === 'headers' }" @click="activeTab = 'headers'">
+                  请求头
+                  <span v-if="enabledHeaderCount" class="tab-badge">{{ enabledHeaderCount }}</span>
+                </button>
+                <button class="seg-item" :class="{ active: activeTab === 'body' }" @click="activeTab = 'body'">Body</button>
+                <button class="seg-item" :class="{ active: activeTab === 'history' }" @click="activeTab = 'history'">
+                  历史
+                  <span v-if="history.length" class="tab-badge">{{ history.length }}</span>
+                </button>
               </div>
-            </template>
-            <template v-else>
-              <div class="body-type-row">
-                <button
-                  v-for="bt in (['none', 'json', 'form', 'text'] as BodyType[])"
-                  :key="bt"
-                  class="body-type-btn"
-                  :class="{ active: bodyType === bt }"
-                  @click="bodyType = bt"
-                >{{ bt === 'none' ? '无' : bt === 'json' ? 'JSON' : bt === 'form' ? '表单' : '文本' }}</button>
-              </div>
-              <textarea
-                v-if="bodyType === 'json'"
-                v-model="jsonBody"
-                class="body-input mono"
-                rows="8"
-                placeholder='{"key": "value"}'
-                spellcheck="false"
-              ></textarea>
-              <div v-else-if="bodyType === 'form'" class="form-rows">
-                <div v-for="(f, i) in formBody" :key="i" class="kv-row">
-                  <input v-model="f.enabled" type="checkbox" class="kv-check" />
-                  <input v-model="f.key" placeholder="字段名" class="kv-input" />
-                  <input v-model="f.value" placeholder="值" class="kv-input mono" />
-                  <button class="kv-del" @click="removeFormRow(i)" v-if="formBody.length > 1">
+            </div>
+
+            <div class="tab-content">
+              <!-- Headers -->
+              <div v-show="activeTab === 'headers'" class="kv-section">
+                <div v-for="(h, i) in headers" :key="i" class="kv-row">
+                  <input v-model="h.enabled" type="checkbox" class="kv-check" />
+                  <input v-model="h.key" placeholder="Header 名" class="kv-input" />
+                  <input v-model="h.value" placeholder="值" class="kv-input mono" />
+                  <button class="kv-del" @click="removeHeader(i)" v-if="headers.length > 1" title="删除">
                     <span class="i-mdi-close"></span>
                   </button>
                 </div>
-                <button class="add-btn" @click="addFormRow">
-                  <span class="i-mdi-plus"></span> 添加字段
+                <button class="add-btn" @click="addHeader">
+                  <span class="i-mdi-plus"></span> 添加 Header
                 </button>
               </div>
-              <textarea
-                v-else-if="bodyType === 'text'"
-                v-model="rawBody"
-                class="body-input mono"
-                rows="8"
-                placeholder="原始文本"
-                spellcheck="false"
-              ></textarea>
-              <div v-else class="body-empty">
-                <span class="i-mdi-email-outline"></span>
-                <span>此请求不携带 Body</span>
-              </div>
-            </template>
-          </div>
 
-          <!-- 历史 -->
-          <div v-show="activeTab === 'history'" class="history-section">
-            <div v-if="history.length === 0" class="history-empty">
-              <span class="i-mdi-history"></span>
-              <span>暂无历史记录</span>
-            </div>
-            <template v-else>
-              <div class="history-list">
-                <div
-                  v-for="(h, i) in history"
-                  :key="i"
-                  class="history-item"
-                  @click="restoreHistory(h)"
-                >
-                  <span class="hist-method" :style="{ color: methods.find(m => m.value === h.method)?.color }">{{ h.method }}</span>
-                  <div class="hist-content">
-                    <span class="hist-url mono">{{ h.url }}</span>
-                    <span class="hist-time">{{ formatHistTime(h.time) }}</span>
+              <!-- Body -->
+              <div v-show="activeTab === 'body'" class="body-section">
+                <template v-if="method === 'GET' || method === 'DELETE'">
+                  <div class="body-disabled">
+                    <span class="i-mdi-information-outline"></span>
+                    <span>{{ method }} 请求通常不需要 Body</span>
                   </div>
-                  <span class="hist-status" :class="{ ok: h.status > 0 && h.status < 400 }">{{ h.status || 'ERR' }}</span>
-                </div>
+                </template>
+                <template v-else>
+                  <div class="seg-bar body-seg">
+                    <button
+                      v-for="bt in (['none', 'json', 'form', 'text'] as BodyType[])"
+                      :key="bt"
+                      class="seg-item"
+                      :class="{ active: bodyType === bt }"
+                      @click="bodyType = bt"
+                    >{{ bt === 'none' ? '无' : bt === 'json' ? 'JSON' : bt === 'form' ? '表单' : '文本' }}</button>
+                  </div>
+                  <textarea
+                    v-if="bodyType === 'json'"
+                    v-model="jsonBody"
+                    class="body-input mono"
+                    placeholder='{"key": "value"}'
+                    spellcheck="false"
+                  ></textarea>
+                  <div v-else-if="bodyType === 'form'" class="form-rows">
+                    <div v-for="(f, i) in formBody" :key="i" class="kv-row">
+                      <input v-model="f.enabled" type="checkbox" class="kv-check" />
+                      <input v-model="f.key" placeholder="字段名" class="kv-input" />
+                      <input v-model="f.value" placeholder="值" class="kv-input mono" />
+                      <button class="kv-del" @click="removeFormRow(i)" v-if="formBody.length > 1">
+                        <span class="i-mdi-close"></span>
+                      </button>
+                    </div>
+                    <button class="add-btn" @click="addFormRow">
+                      <span class="i-mdi-plus"></span> 添加字段
+                    </button>
+                  </div>
+                  <textarea
+                    v-else-if="bodyType === 'text'"
+                    v-model="rawBody"
+                    class="body-input mono"
+                    placeholder="原始文本"
+                    spellcheck="false"
+                  ></textarea>
+                  <div v-else class="body-empty">
+                    <span class="i-mdi-email-outline"></span>
+                    <span>此请求不携带 Body</span>
+                  </div>
+                </template>
               </div>
-              <button class="add-btn danger" @click="clearHistory">
-                <span class="i-mdi-trash-can-outline"></span> 清空历史
-              </button>
+
+              <!-- 历史 -->
+              <div v-show="activeTab === 'history'" class="history-section">
+                <div v-if="history.length === 0" class="history-empty">
+                  <span class="i-mdi-history"></span>
+                  <span>暂无历史记录</span>
+                </div>
+                <template v-else>
+                  <div class="history-list">
+                    <div v-for="(h, i) in history" :key="i" class="history-item" @click="restoreHistory(h)">
+                      <span class="hist-method mono" :style="{ color: methods.find(m => m.value === h.method)?.color }">{{ h.method }}</span>
+                      <div class="hist-content">
+                        <span class="hist-url mono">{{ h.url }}</span>
+                        <span class="hist-time">{{ formatHistTime(h.time) }}</span>
+                      </div>
+                      <span class="hist-status mono" :class="{ ok: h.status > 0 && h.status < 400 }">{{ h.status || 'ERR' }}</span>
+                    </div>
+                  </div>
+                  <button class="add-btn danger" @click="clearHistory">
+                    <span class="i-mdi-trash-can-outline"></span> 清空历史
+                  </button>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：响应 -->
+        <div class="panel resp-panel">
+          <div class="panel-head resp-head">
+            <template v-if="response">
+              <div class="status-left">
+                <span
+                  class="resp-status-pill mono"
+                  :class="{
+                    'status-ok': response.status > 0 && response.status < 300,
+                    'status-warn': response.status >= 300 && response.status < 400,
+                    'status-err': response.status === 0 || response.status >= 400
+                  }"
+                >
+                  {{ response.status || 'ERR' }} {{ response.statusText }}
+                </span>
+                <span class="resp-meta"><span class="i-mdi-timer-outline"></span>{{ response.time.toFixed(0) }} ms</span>
+                <span class="resp-meta"><span class="i-mdi-download"></span>{{ formatSize(response.size) }}</span>
+              </div>
+              <div class="seg-bar resp-seg">
+                <button class="seg-item" :class="{ active: responseBodyTab === 'preview' }" @click="responseBodyTab = 'preview'">预览</button>
+                <button class="seg-item" :class="{ active: responseBodyTab === 'raw' }" @click="responseBodyTab = 'raw'">原始</button>
+                <button class="seg-item" :class="{ active: responseBodyTab === 'headers' }" @click="responseBodyTab = 'headers'">
+                  响应头 ({{ Object.keys(response.headers).length }})
+                </button>
+              </div>
             </template>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===== 右侧：响应 ===== -->
-      <div class="resp-panel">
-        <!-- 空状态 -->
-        <div v-if="!response && !loading" class="resp-empty">
-          <span class="i-mdi-swap-vertical empty-icon"></span>
-          <p>发送请求后，响应结果会显示在这里</p>
-          <p class="resp-empty-hint">提示：点击顶部「快速」可一键填入测试接口</p>
-        </div>
-
-        <!-- 加载中 -->
-        <div v-else-if="loading && !response" class="resp-loading">
-          <span class="i-mdi-loading spin big"></span>
-          <p>请求中...</p>
-        </div>
-
-        <!-- 响应内容 -->
-        <div v-else-if="response" class="resp-content">
-          <!-- 状态条 -->
-          <div class="resp-status-bar">
-            <div class="status-left">
-              <span
-                class="resp-status-pill"
-                :class="{
-                  'status-ok': response.status > 0 && response.status < 300,
-                  'status-warn': response.status >= 300 && response.status < 400,
-                  'status-err': response.status === 0 || response.status >= 400
-                }"
-              >
-                {{ response.status || 'ERR' }} {{ response.statusText }}
-              </span>
-              <span class="resp-meta"><span class="i-mdi-timer-outline"></span>{{ response.time.toFixed(0) }} ms</span>
-              <span class="resp-meta"><span class="i-mdi-download"></span>{{ formatSize(response.size) }}</span>
-            </div>
-            <div class="resp-tabs">
-              <button class="resp-tab" :class="{ active: responseBodyTab === 'preview' }" @click="responseBodyTab = 'preview'">预览</button>
-              <button class="resp-tab" :class="{ active: responseBodyTab === 'raw' }" @click="responseBodyTab = 'raw'">原始</button>
-              <button class="resp-tab" :class="{ active: responseBodyTab === 'headers' }" @click="responseBodyTab = 'headers'">
-                响应头 ({{ Object.keys(response.headers).length }})
-              </button>
-            </div>
+            <span v-else class="panel-title">响应结果</span>
           </div>
 
-          <!-- 响应体 -->
-          <div class="resp-body">
-            <div v-if="responseBodyTab === 'preview'" class="code-block">
-              <pre v-if="isJsonResponse" class="mono" v-html="highlightedBody"></pre>
-              <pre v-else class="mono">{{ response.body || '(空响应体)' }}</pre>
-            </div>
-            <div v-else-if="responseBodyTab === 'raw'" class="code-block">
-              <pre class="mono">{{ response.body || '(空响应体)' }}</pre>
+          <div v-if="!response && !loading" class="resp-empty">
+            <span class="i-mdi-swap-vertical empty-icon"></span>
+            <p>发送请求后，响应结果会显示在这里</p>
+            <p class="resp-empty-hint">点击顶部「快速」可一键填入测试接口</p>
+          </div>
+
+          <div v-else-if="loading && !response" class="resp-loading">
+            <span class="i-mdi-loading spin big"></span>
+            <p>请求中...</p>
+          </div>
+
+          <div v-else-if="response" class="resp-body">
+            <div v-if="responseBodyTab === 'preview' || responseBodyTab === 'raw'" class="code-block">
+              <pre v-if="responseBodyTab === 'preview' && isJsonResponse" v-html="highlightedBody"></pre>
+              <pre v-else>{{ response.body || '(空响应体)' }}</pre>
             </div>
             <div v-else class="headers-display">
               <div v-if="Object.keys(response.headers).length === 0" class="body-empty">
                 <span>无响应头</span>
               </div>
               <div v-for="(v, k) in response.headers" :key="k" class="header-row">
-                <span class="header-key">{{ k }}:</span>
+                <span class="header-key">{{ k }}</span>
                 <span class="header-val mono">{{ v }}</span>
               </div>
             </div>
@@ -510,8 +482,8 @@ onMounted(loadHistory);
 </template>
 
 <style scoped>
-/* ===== 组件级语义变量 ===== */
-.tool-page {
+.api-tool {
+  @apply flex-1 min-h-0 flex flex-col;
   --api-on-primary: var(--app-on-primary);
   --api-success: var(--app-success);
   --api-success-bg: color-mix(in srgb, var(--app-success) 12%, transparent);
@@ -529,260 +501,243 @@ onMounted(loadHistory);
   @apply flex gap-3 flex-1 min-h-0;
 }
 
-/* ===== 左侧请求面板 ===== */
 .req-panel {
-  @apply flex flex-col gap-3 w-[420px] flex-shrink-0;
+  @apply flex flex-col gap-3 w-[400px] flex-shrink-0 min-h-0;
 }
 
-/* URL 行 */
+/* URL 行：三件控件严格同高 36px */
 .url-bar {
-  @apply flex gap-2;
+  @apply flex gap-2 flex-shrink-0;
 }
 .method-wrap {
-  @apply relative;
+  @apply relative flex-shrink-0;
 }
 .method-select {
-  @apply px-2.5 py-1.5 rounded-xl text-sm font-bold cursor-pointer outline-none appearance-none pr-6;
-  border: 2px solid var(--mc, var(--el-color-primary));
-  color: var(--mc, var(--el-color-primary));
+  height: 36px;
+  padding: 0 26px 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-family: var(--app-font-mono);
+  cursor: pointer;
+  outline: none;
+  appearance: none;
   background-color: var(--app-surface);
+  border: 1px solid color-mix(in srgb, var(--mc, var(--app-primary)) 45%, var(--app-surface));
+  color: var(--mc, var(--app-primary));
+  transition: border-color var(--app-transition-fast);
 }
-/* 自定义下拉箭头 */
+.method-select:focus {
+  border-color: var(--mc, var(--app-primary));
+}
 .method-wrap::after {
   content: "";
   position: absolute;
-  right: 8px;
+  right: 10px;
   top: 50%;
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid var(--mc, var(--el-color-primary));
-  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--mc, var(--app-primary));
+  border-bottom: 1.5px solid var(--mc, var(--app-primary));
+  transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
 .url-input {
-  @apply flex-1 px-3 py-1.5 rounded-xl text-sm outline-none min-w-0;
-  background-color: var(--app-surface-secondary);
-  border: 1px solid transparent;
+  height: 36px;
+  flex: 1;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  outline: none;
+  min-width: 0;
+  background-color: var(--app-surface);
+  border: none;
+  box-shadow: 0 0 0 1px var(--app-border) inset;
   color: var(--app-text-primary);
-  transition: border-color 0.2s, background-color 0.2s;
+  transition: box-shadow var(--app-transition-fast);
+}
+.url-input:hover {
+  box-shadow: 0 0 0 1px var(--app-primary-light-7) inset;
 }
 .url-input:focus {
-  border-color: var(--el-color-primary);
-  background-color: var(--app-surface);
+  box-shadow:
+    0 0 0 1px var(--app-primary) inset,
+    0 0 0 3px color-mix(in srgb, var(--app-primary) 8%, transparent);
 }
 .url-input::placeholder {
-  color: var(--app-text-secondary);
-  opacity: 0.6;
+  color: var(--app-text-tertiary);
 }
-.send-btn {
-  @apply px-5 py-1.5 rounded-xl text-sm font-semibold cursor-pointer flex-shrink-0;
-  background-color: var(--el-color-primary);
-  color: var(--api-on-primary);
-  border: none;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.send-btn:hover:not(:disabled) {
-  background-color: var(--el-color-primary-dark-2);
-  transform: translateY(-1px);
-}
-.send-btn:active:not(:disabled) {
-  transform: translateY(0);
-}
-.send-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.spin {
-  animation: spin 0.8s linear infinite;
-  display: inline-block;
-}
-.spin.big {
-  font-size: 32px;
-  color: var(--el-color-primary);
-}
-@keyframes spin {
-  to { transform: rotate(360deg); }
+.send-el-btn {
+  flex-shrink: 0;
+  padding-left: 20px;
+  padding-right: 20px;
 }
 
-/* 预设 */
+/* 快速预设 */
 .quick-row {
+  @apply flex items-center gap-2.5 flex-wrap flex-shrink-0;
+}
+.quick-chips {
   @apply flex items-center gap-1.5 flex-wrap;
 }
-.quick-label {
-  @apply text-xs;
-  color: var(--app-text-secondary);
-}
-.preset-chip {
-  @apply text-xs px-2.5 py-1 rounded-lg cursor-pointer transition-all;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-  color: var(--app-text-primary);
-  transition-duration: 0.2s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-.preset-chip:hover {
-  background-color: var(--el-color-primary);
-  border-color: var(--el-color-primary);
-  color: var(--api-on-primary);
-}
 
-/* Tab 栏 */
-.tab-bar {
-  @apply flex gap-1 p-1 rounded-xl flex-shrink-0;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+/* Tab 面板：分段器内嵌在面板标题栏里 */
+.req-tabs-panel {
+  flex: 1;
+  min-height: 0;
 }
-.tab-btn {
-  @apply flex-1 px-3 py-1.5 rounded-lg text-sm cursor-pointer transition-all flex items-center justify-center gap-1.5;
-  background-color: transparent;
-  color: var(--app-text-secondary);
-  border: none;
-  transition-duration: 0.2s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-.tab-btn:hover {
-  color: var(--app-text-primary);
-}
-.tab-btn.active {
-  background-color: var(--el-color-primary);
-  color: var(--api-on-primary);
-  font-weight: 600;
+.req-tabs-head {
+  padding: 5px 12px;
+  min-height: 44px;
 }
 .tab-badge {
-  @apply text-xs px-1.5 py-0 rounded-full min-w-[18px];
-  background-color: var(--app-surface-secondary);
+  @apply text-[10px] font-medium px-1.5 rounded-full min-w-[16px] text-center leading-none py-0.5;
+  background-color: var(--app-surface-hover);
+  color: var(--app-text-secondary);
+  font-family: var(--app-font-mono);
+}
+.seg-item.active .tab-badge {
+  background-color: var(--app-primary-light-9);
   color: var(--app-text-primary);
 }
-.tab-btn.active .tab-badge {
-  background-color: var(--el-color-primary-light-3);
-  color: var(--api-on-primary);
-}
 
-/* Tab 内容容器 */
 .tab-content {
-  @apply flex-1 min-h-0 rounded-2xl flex flex-col p-3 overflow-y-auto;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+  @apply flex-1 min-h-0 p-3 overflow-y-auto flex flex-col;
 }
 
 /* 键值行 */
+.kv-section,
+.form-rows {
+  @apply flex flex-col gap-2;
+}
+.form-rows {
+  margin-top: 2px;
+}
 .kv-row {
-  @apply flex items-center gap-2 mb-1.5;
+  @apply flex items-center gap-2;
 }
 .kv-check {
-  @apply w-4 h-4 cursor-pointer flex-shrink-0;
-  accent-color: var(--el-color-primary);
+  @apply w-3.5 h-3.5 cursor-pointer flex-shrink-0;
+  accent-color: var(--app-primary);
 }
 .kv-input {
-  @apply flex-1 px-2.5 py-1.5 rounded-lg text-sm outline-none min-w-0 transition-colors;
+  height: 30px;
+  flex: 1;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  outline: none;
+  min-width: 0;
   background-color: var(--app-surface-secondary);
-  border: 1px solid transparent;
+  border: none;
+  box-shadow: 0 0 0 1px var(--app-border-light) inset;
   color: var(--app-text-primary);
+  transition: box-shadow var(--app-transition-fast), background-color var(--app-transition-fast);
+}
+.kv-input:hover {
+  box-shadow: 0 0 0 1px var(--app-border) inset;
 }
 .kv-input:focus {
-  border-color: var(--el-color-primary);
   background-color: var(--app-surface);
+  box-shadow: 0 0 0 1px var(--app-primary) inset;
 }
 .kv-input::placeholder {
-  color: var(--app-text-secondary);
-  opacity: 0.6;
+  color: var(--app-text-tertiary);
 }
 .kv-del {
-  @apply w-7 h-7 flex items-center justify-center rounded-lg cursor-pointer flex-shrink-0 text-sm;
-  background-color: transparent;
-  color: var(--app-text-secondary);
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  flex-shrink: 0;
+  font-size: 13px;
+  background: transparent;
+  color: var(--app-text-tertiary);
   border: none;
-  transition: all 0.15s;
+  transition: background-color var(--app-transition-fast), color var(--app-transition-fast);
 }
 .kv-del:hover {
-  color: var(--el-color-danger);
+  color: var(--app-danger);
   background-color: var(--api-danger-bg);
 }
 
 .add-btn {
-  @apply flex items-center gap-1 mt-1 px-2.5 py-1 text-xs rounded-lg cursor-pointer self-start;
+  @apply flex items-center gap-1 mt-1 px-2 py-1 text-xs rounded-md cursor-pointer self-start;
   background-color: transparent;
-  color: var(--el-color-primary);
-  border: 1px dashed var(--el-color-primary-light-5);
-  transition: all 0.15s;
+  color: var(--app-text-secondary);
+  border: 1px dashed var(--app-border);
+  transition: background-color var(--app-transition-fast), color var(--app-transition-fast), border-color var(--app-transition-fast);
 }
 .add-btn:hover {
-  background-color: var(--el-color-primary-light-9);
-}
-.add-btn.danger {
-  color: var(--el-color-danger);
-  border-color: var(--el-color-danger-light-5);
+  border-color: var(--app-primary-light-7);
+  color: var(--app-text-primary);
+  background-color: var(--app-surface-secondary);
 }
 .add-btn.danger:hover {
+  border-color: var(--app-danger);
+  color: var(--app-danger);
   background-color: var(--api-danger-bg);
 }
 
 /* Body */
 .body-section {
-  @apply flex flex-col gap-2;
+  @apply flex flex-col gap-2.5 flex-1 min-h-0;
 }
-.body-type-row {
-  @apply flex gap-1;
-}
-.body-type-btn {
-  @apply px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-all;
-  background-color: var(--app-surface-secondary);
-  color: var(--app-text-secondary);
-  border: none;
-  transition-duration: 0.2s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-.body-type-btn:hover {
-  color: var(--app-text-primary);
-}
-.body-type-btn.active {
-  background-color: var(--el-color-primary);
-  color: var(--api-on-primary);
-  font-weight: 600;
+.body-seg {
+  align-self: flex-start;
 }
 .body-input {
-  @apply p-3 rounded-xl text-xs outline-none resize-none flex-1;
+  width: 100%;
+  flex: 1;
+  min-height: 180px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  outline: none;
+  resize: none;
   background-color: var(--app-surface-secondary);
-  border: 1px solid transparent;
+  border: none;
+  box-shadow: 0 0 0 1px var(--app-border-light) inset;
   color: var(--app-text-primary);
-  min-height: 200px;
+  transition: box-shadow var(--app-transition-fast);
 }
 .body-input:focus {
-  border-color: var(--el-color-primary);
   background-color: var(--app-surface);
+  box-shadow: 0 0 0 1px var(--app-primary) inset;
 }
 .body-disabled,
 .body-empty {
-  @apply flex flex-col items-center justify-center gap-2 py-8 text-sm;
-  color: var(--app-text-secondary);
+  @apply flex flex-col items-center justify-center gap-2 py-10 text-xs flex-1;
+  color: var(--app-text-tertiary);
 }
-.body-disabled span,
-.body-empty span {
-  font-size: 28px;
-  opacity: 0.4;
+.body-disabled span:first-child,
+.body-empty span:first-child {
+  font-size: 26px;
+  opacity: 0.5;
 }
 
 /* 历史 */
 .history-section {
-  @apply flex flex-col gap-2;
+  @apply flex flex-col gap-2 flex-1;
 }
 .history-empty {
-  @apply flex flex-col items-center justify-center gap-2 py-8 text-sm;
-  color: var(--app-text-secondary);
+  @apply flex flex-col items-center justify-center gap-2 py-10 text-xs flex-1;
+  color: var(--app-text-tertiary);
 }
 .history-empty span:first-child {
-  font-size: 32px;
-  opacity: 0.35;
+  font-size: 28px;
+  opacity: 0.5;
 }
 .history-list {
-  @apply flex flex-col gap-1;
+  @apply flex flex-col;
 }
 .history-item {
-  @apply flex items-center gap-2 px-2.5 py-2 rounded-lg cursor-pointer transition-colors;
-  transition-duration: 0.2s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  @apply flex items-center gap-2.5 px-2 py-2 rounded-md cursor-pointer;
+  border-bottom: 1px solid var(--app-border-light);
+  transition: background-color var(--app-transition-fast);
 }
 .history-item:hover {
   background-color: var(--app-surface-secondary);
@@ -794,15 +749,22 @@ onMounted(loadHistory);
   @apply flex flex-col gap-0.5 flex-1 min-w-0;
 }
 .hist-url {
-  @apply text-xs truncate;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--app-text-primary);
 }
 .hist-time {
-  @apply text-xs;
-  color: var(--app-text-secondary);
+  font-size: 11px;
+  color: var(--app-text-tertiary);
 }
 .hist-status {
-  @apply text-xs font-medium flex-shrink-0 px-1.5 py-0.5 rounded-md;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 4px;
   background-color: var(--api-danger-bg);
   color: var(--api-danger);
 }
@@ -811,43 +773,23 @@ onMounted(loadHistory);
   color: var(--api-success);
 }
 
-/* ===== 右侧响应面板 ===== */
+/* 右侧响应面板 */
 .resp-panel {
-  @apply flex-1 min-w-0 flex flex-col rounded-2xl overflow-hidden;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+  flex: 1;
+  min-width: 0;
+  flex-shrink: 1;
 }
-.resp-empty {
-  @apply flex flex-col items-center justify-center flex-1 gap-2;
-  color: var(--app-text-secondary);
-}
-.empty-icon {
-  font-size: 48px;
-  opacity: 0.3;
-}
-.resp-empty-hint {
-  @apply text-xs;
-  opacity: 0.7;
-}
-.resp-loading {
-  @apply flex flex-col items-center justify-center flex-1 gap-3;
-  color: var(--app-text-secondary);
-}
-
-.resp-content {
-  @apply flex flex-col flex-1 min-h-0;
-}
-
-/* 状态条 */
-.resp-status-bar {
-  @apply flex items-center justify-between gap-3 px-4 py-3 flex-shrink-0 flex-wrap;
-  border-bottom: 1px solid var(--app-border);
+.resp-head {
+  flex-wrap: wrap;
 }
 .status-left {
   @apply flex items-center gap-3 flex-wrap;
 }
 .resp-status-pill {
-  @apply text-sm font-bold px-2.5 py-1 rounded-lg;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 5px;
 }
 .resp-status-pill.status-ok {
   background-color: var(--api-success-bg);
@@ -862,39 +804,53 @@ onMounted(loadHistory);
   color: var(--api-danger);
 }
 .resp-meta {
-  @apply flex items-center gap-1 text-xs;
+  @apply inline-flex items-center gap-1 text-xs;
   color: var(--app-text-secondary);
+  font-family: var(--app-font-mono);
 }
-.resp-tabs {
-  @apply flex gap-1;
-}
-.resp-tab {
-  @apply px-2.5 py-1 rounded-lg text-xs cursor-pointer transition-colors;
-  background-color: transparent;
-  color: var(--app-text-secondary);
-  border: none;
-  transition-duration: 0.2s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-.resp-tab:hover {
-  background-color: var(--app-surface-secondary);
-}
-.resp-tab.active {
-  background-color: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
-  font-weight: 600;
+.resp-seg .seg-item {
+  padding: 0 10px;
 }
 
-/* 响应体 */
+.resp-empty,
+.resp-loading {
+  @apply flex-1 flex flex-col items-center justify-center gap-2;
+  color: var(--app-text-secondary);
+  font-size: 12.5px;
+}
+.resp-empty p {
+  margin: 0;
+}
+.empty-icon {
+  font-size: 40px;
+  opacity: 0.25;
+}
+.resp-empty-hint {
+  font-size: 12px;
+  color: var(--app-text-tertiary);
+}
+.spin {
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+.spin.big {
+  font-size: 28px;
+  color: var(--app-primary);
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 .resp-body {
-  @apply flex-1 overflow-auto;
+  @apply flex-1 min-h-0 overflow-auto;
 }
 .code-block {
-  @apply m-0 p-4 min-h-full;
+  min-height: 100%;
+  padding: 14px 16px;
 }
 .code-block pre {
-  @apply m-0 text-xs leading-relaxed whitespace-pre-wrap break-all;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  @apply m-0 text-[13px] leading-relaxed whitespace-pre-wrap break-all;
+  font-family: var(--app-font-mono);
   color: var(--app-text-primary);
 }
 .code-block :deep(.json-key) { color: var(--api-json-key); }
@@ -903,34 +859,25 @@ onMounted(loadHistory);
 .code-block :deep(.json-bool) { color: var(--api-json-bool); }
 
 .headers-display {
-  @apply p-4 flex flex-col gap-1.5;
+  @apply p-3 flex flex-col;
 }
 .header-row {
-  @apply flex gap-2 text-xs;
+  @apply flex gap-3 text-xs py-1.5 px-2 rounded;
+  border-bottom: 1px solid var(--app-border-light);
 }
 .header-key {
-  @apply font-medium flex-shrink-0;
+  @apply font-medium flex-shrink-0 w-36 truncate;
   color: var(--app-text-secondary);
+  font-family: var(--app-font-mono);
 }
 .header-val {
-  @apply break-all;
+  @apply break-all flex-1;
   color: var(--app-text-primary);
 }
 
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-/* 响应式：窄屏时双栏堆叠 */
 @media (max-width: 900px) {
-  .api-layout {
-    @apply flex-col;
-  }
-  .req-panel {
-    @apply w-full;
-  }
-  .resp-panel {
-    min-height: 320px;
-  }
+  .api-layout { @apply flex-col overflow-y-auto; }
+  .req-panel { @apply w-full flex-shrink-0; }
+  .resp-panel { min-height: 320px; }
 }
 </style>

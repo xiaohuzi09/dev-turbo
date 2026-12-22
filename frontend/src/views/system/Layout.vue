@@ -13,16 +13,16 @@ interface NavItem {
   icon: string;
 }
 
-// 单一导航列表（由 TOOLS 常量派生，首页与密钥管理置顶）
-const navItems: NavItem[] = [
+const mainNavItems: NavItem[] = [
   { path: "/", label: "首页", icon: "i-mdi-home-assistant" },
   { path: "/key", label: "密钥管理", icon: "i-mdi-key-chain" },
-  ...TOOLS.map((tool) => ({
-    path: tool.path,
-    label: tool.name,
-    icon: tool.icon,
-  })),
 ];
+
+const toolNavItems: NavItem[] = TOOLS.map((tool) => ({
+  path: tool.path,
+  label: tool.name,
+  icon: tool.icon,
+}));
 
 const isActive = (path: string): boolean => {
   return path === "/" ? route.path === "/" : route.path.startsWith(path);
@@ -33,20 +33,24 @@ const isActive = (path: string): boolean => {
   <div class="layout">
     <!-- 顶栏 -->
     <header class="header">
-      <div class="header-brand">
+      <router-link to="/" class="header-brand" title="返回首页">
         <div class="brand-logo">
           <BrandMark />
         </div>
         <span class="brand-name">Dev Turbo</span>
-      </div>
+      </router-link>
       <div class="header-actions">
         <button
           class="theme-toggle"
           @click="toggle"
           :title="isDark ? '切换到亮色模式' : '切换到黑暗模式'"
         >
-          <span v-if="isDark" class="i-carbon-sun"></span>
-          <span v-else class="i-carbon-moon"></span>
+          <transition name="theme-swap" mode="out-in">
+            <span
+              :key="isDark ? 'sun' : 'moon'"
+              :class="isDark ? 'i-carbon-sun' : 'i-carbon-moon'"
+            ></span>
+          </transition>
         </button>
       </div>
     </header>
@@ -56,7 +60,21 @@ const isActive = (path: string): boolean => {
       <aside class="sidebar">
         <nav class="nav-scroll">
           <router-link
-            v-for="item in navItems"
+            v-for="item in mainNavItems"
+            :key="item.path"
+            :to="item.path"
+            class="nav-item"
+            :class="{ active: isActive(item.path) }"
+            :title="item.label"
+          >
+            <span :class="item.icon" class="nav-item-icon"></span>
+            <span class="nav-item-label">{{ item.label }}</span>
+          </router-link>
+
+          <div class="nav-section-label">开发工具</div>
+
+          <router-link
+            v-for="item in toolNavItems"
             :key="item.path"
             :to="item.path"
             class="nav-item"
@@ -67,16 +85,19 @@ const isActive = (path: string): boolean => {
             <span class="nav-item-label">{{ item.label }}</span>
           </router-link>
         </nav>
+
+        <div class="sidebar-footer">
+          <span class="status-dot"></span>
+          <span>本地运行 · 隐私安全</span>
+        </div>
       </aside>
 
       <main class="main-content">
-        <div class="card">
-          <router-view v-slot="{ Component }">
-            <transition name="fade" mode="out-in">
-              <component :is="Component" />
-            </transition>
-          </router-view>
-        </div>
+        <router-view v-slot="{ Component }">
+          <transition name="page" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
       </main>
     </div>
   </div>
@@ -88,69 +109,103 @@ const isActive = (path: string): boolean => {
   background-color: var(--app-bg);
 }
 
-/* Header */
+/* Header：通栏融合，底部发丝线 */
 .header {
-  @apply w-full h-52px pl-100px pr-4 box-border flex items-center justify-between flex-shrink-0 z-10;
+  @apply w-full h-[56px] pl-[88px] pr-5 box-border flex items-center justify-between flex-shrink-0 z-10;
   background-color: var(--app-surface);
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border-light);
 }
 
 .header-brand {
-  @apply flex items-center gap-2.5;
+  @apply flex items-center gap-2.5 no-underline cursor-pointer;
 }
 
 .brand-logo {
-  @apply w-24px h-24px rounded-[7px] flex items-center justify-center;
-  background-color: var(--app-primary-light-9);
-  color: var(--app-primary);
+  @apply w-[30px] h-[30px] rounded-[9px] flex items-center justify-center;
+  background-color: var(--app-primary);
+  color: var(--app-on-primary);
+  transition:
+    background-color var(--app-transition-fast),
+    transform var(--app-transition);
 }
 
-.brand-mark {
-  @apply block w-16px h-16px;
+.brand-logo :deep(svg) {
+  width: 18px;
+  height: 18px;
+  display: block;
+  transition: transform 560ms var(--app-ease-out);
+}
+
+.header-brand:hover .brand-logo :deep(svg) {
+  transform: rotate(180deg);
 }
 
 .brand-name {
-  @apply text-sm font-semibold tracking-tight;
+  @apply text-[15px] font-semibold tracking-tight;
   color: var(--app-text-primary);
+  letter-spacing: -0.01em;
 }
 
 .header-actions {
-  @apply flex items-center gap-1;
+  @apply flex items-center gap-1.5;
 }
 
 .theme-toggle {
-  @apply w-36px h-36px rounded-[8px] flex items-center justify-center cursor-pointer text-base;
+  @apply w-32px h-32px rounded-[8px] flex items-center justify-center cursor-pointer text-[17px];
   background-color: transparent;
   border: none;
-  color: var(--app-text-tertiary);
+  color: var(--app-text-secondary);
   transition:
     background-color var(--app-transition-fast),
     color var(--app-transition-fast);
 }
 
 .theme-toggle:hover {
-  background-color: var(--app-surface-secondary);
+  background-color: var(--app-primary-light-9);
   color: var(--app-text-primary);
 }
 
-/* Content */
+.theme-swap-enter-active,
+.theme-swap-leave-active {
+  transition:
+    opacity 180ms var(--app-ease-out),
+    transform 220ms var(--app-ease-out);
+}
+
+.theme-swap-enter-from {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+
+.theme-swap-leave-to {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+
+/* Content：无缝拼接，侧栏与主画布各司其职 */
 .content {
-  @apply w-full flex-1 flex flex-row gap-3 p-4 box-border overflow-hidden min-h-0;
+  @apply w-full flex-1 flex flex-row overflow-hidden min-h-0;
 }
 
 /* Sidebar */
 .sidebar {
-  @apply w-[184px] flex-shrink-0 self-stretch rounded-[12px] flex flex-col overflow-hidden;
+  @apply w-[208px] flex-shrink-0 self-stretch flex flex-col overflow-hidden;
   background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+  border-right: 1px solid var(--app-border-light);
 }
 
 .nav-scroll {
-  @apply flex-1 overflow-y-auto py-3 px-2 flex flex-col gap-0.5;
+  @apply flex-1 overflow-y-auto py-3.5 px-3 flex flex-col gap-1;
+}
+
+.nav-section-label {
+  @apply mt-3 mb-1.5 px-3 text-[11px] font-medium select-none;
+  color: var(--app-text-tertiary);
+  letter-spacing: 0.06em;
 }
 
 .nav-item {
-  @apply flex items-center gap-3 px-3 py-2 rounded-[8px] text-sm no-underline cursor-pointer;
+  @apply relative flex items-center gap-3 px-3 py-2 rounded-[8px] text-[13px] no-underline cursor-pointer;
   color: var(--app-text-secondary);
   font-weight: 500;
   transition:
@@ -159,14 +214,14 @@ const isActive = (path: string): boolean => {
 }
 
 .nav-item:hover {
-  background-color: var(--app-surface-secondary);
+  background-color: var(--app-surface-hover);
   color: var(--app-text-primary);
 }
 
 .nav-item.active {
   background-color: var(--app-primary-light-9);
   color: var(--app-primary);
-  box-shadow: inset 2px 0 0 var(--app-primary);
+  font-weight: 600;
 }
 
 .nav-item.active:hover {
@@ -175,32 +230,32 @@ const isActive = (path: string): boolean => {
 }
 
 .nav-item-icon {
-  @apply text-lg flex-shrink-0;
+  @apply text-[17px] flex-shrink-0;
+  transition: transform var(--app-transition-fast);
+}
+
+.nav-item:hover .nav-item-icon {
+  transform: translateX(1px);
 }
 
 .nav-item-label {
   @apply truncate;
 }
 
-/* Main */
+.sidebar-footer {
+  @apply flex items-center gap-2 px-5 py-3.5 text-[11px] flex-shrink-0;
+  color: var(--app-text-tertiary);
+  border-top: 1px solid var(--app-border-light);
+}
+
+.status-dot {
+  @apply w-1.5 h-1.5 rounded-full flex-shrink-0;
+  background-color: var(--app-success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-success) 14%, transparent);
+}
+
+/* Main：直接落在画布上，内部面板自带白底 */
 .main-content {
-  @apply flex-1 h-full min-h-0 rounded-[12px] flex flex-col;
-}
-
-.card {
-  @apply w-full flex-1 min-h-0 rounded-[12px] overflow-hidden;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-
-/* Route transition：仅淡入淡出 */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 180ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
+  @apply flex-1 h-full min-w-0 min-h-0 overflow-hidden;
 }
 </style>

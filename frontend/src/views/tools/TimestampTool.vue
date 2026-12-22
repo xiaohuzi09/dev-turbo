@@ -163,12 +163,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <ToolPage
+<ToolPage
     title="时间戳转换"
     description="输入时间戳或日期，展示所有格式（支持秒 / 毫秒切换）"
     icon="i-mdi-clock-outline"
   >
-    <!-- 顶部：当前时间 + 时区 -->
+    <!-- 顶部当前时间 + 时区 -->
     <div class="topbar">
       <div class="now-card">
         <div class="now-icon">
@@ -177,70 +177,42 @@ onUnmounted(() => {
         <div class="now-info">
           <div class="now-full mono">{{ nowDisplay.full }}</div>
           <div class="now-sub">
-            <span class="tz-badge">{{ tzOffsetLabel }}</span>
-            <span class="now-ts-mini">秒 {{ nowDisplay.s }}</span>
+            <span class="tz-badge mono">{{ tzOffsetLabel }}</span>
+            <span class="now-ts mono">秒 {{ nowDisplay.s }}</span>
             <CopyButton :text="String(nowDisplay.s)" size="small" />
-            <span class="now-ts-mini">毫秒 {{ nowDisplay.ms }}</span>
+            <span class="now-ts mono">毫秒 {{ nowDisplay.ms }}</span>
             <CopyButton :text="String(nowDisplay.ms)" size="small" />
           </div>
         </div>
       </div>
-      <el-select v-model="selectedTz" size="default" class="tz-select">
+      <el-select v-model="selectedTz" class="tz-select">
         <template #prefix>
           <span class="i-mdi-earth"></span>
         </template>
-        <el-option
-          v-for="tz in tzOptions"
-          :key="tz.value"
-          :label="tz.label"
-          :value="tz.value"
-        />
+        <el-option v-for="tz in tzOptions" :key="tz.value" :label="tz.label" :value="tz.value" />
       </el-select>
     </div>
 
-    <!-- 输入区：模式切换 + 输入框 -->
+    <!-- 输入区 -->
     <div class="input-card">
       <div class="input-header">
-        <div class="mode-tabs">
-          <button
-            class="mode-tab"
-            :class="{ active: mode === 'ts' }"
-            @click="mode = 'ts'"
-          >
-            时间戳
-          </button>
-          <button
-            class="mode-tab"
-            :class="{ active: mode === 'date' }"
-            @click="mode = 'date'"
-          >
-            日期时间
-          </button>
+        <div class="seg-bar">
+          <button class="seg-item" :class="{ active: mode === 'ts' }" @click="mode = 'ts'">时间戳</button>
+          <button class="seg-item" :class="{ active: mode === 'date' }" @click="mode = 'date'">日期时间</button>
         </div>
-        <div class="input-actions">
+        <div class="tool-bar-group">
           <el-button text size="small" @click="useCurrent">取当前时间</el-button>
           <el-button text size="small" @click="clearAll">清空</el-button>
         </div>
       </div>
 
-      <!-- 时间戳输入 -->
-      <template v-if="mode === 'ts'">
-        <el-input
-          v-model="tsInput"
-          placeholder="输入数字时间戳，如 1700000000 或 1700000000000"
-          clearable
-          size="large"
-          class="main-input mono-input"
-        />
-        <div class="unit-row">
-          <span class="field-label">单位</span>
-          <el-radio-group v-model="tsUnit" size="small">
-            <el-radio-button label="s">秒</el-radio-button>
-            <el-radio-button label="ms">毫秒</el-radio-button>
-          </el-radio-group>
-        </div>
-      </template>
-      <!-- 日期输入 -->
+      <el-input
+        v-if="mode === 'ts'"
+        v-model="tsInput"
+        placeholder="输入数字时间戳，如 1700000000 或 1700000000000"
+        clearable
+        class="main-input mono-input"
+      />
       <el-date-picker
         v-else
         v-model="dateInput"
@@ -248,251 +220,135 @@ onUnmounted(() => {
         placeholder="选择或输入日期时间"
         format="YYYY-MM-DD HH:mm:ss"
         value-format="YYYY-MM-DDTHH:mm:ss"
-        size="large"
         class="main-input date-picker"
       />
+
+      <div v-if="mode === 'ts'" class="unit-row">
+        <span class="tool-label">单位</span>
+        <el-radio-group v-model="tsUnit" size="small">
+          <el-radio-button label="s">秒</el-radio-button>
+          <el-radio-button label="ms">毫秒</el-radio-button>
+        </el-radio-group>
+      </div>
     </div>
 
-    <!-- 结果区：占满剩余空间，大字号清晰展示 -->
+    <!-- 结果区 -->
     <div class="result-section">
-      <transition name="fade" mode="out-in">
-        <div v-if="result" :key="result.ms + selectedTz" class="result-grid">
-          <!-- 主结果：本地时间，最大最醒目 -->
-          <div class="result-hero">
-            <div class="hero-label">
+      <template v-if="result">
+        <div class="hero-card">
+          <div class="hero-card-head">
+            <span class="hero-card-label">
               <span class="i-mdi-calendar-clock"></span>
-              <span>本地时间 ({{ tzOffsetLabel }})</span>
-            </div>
-            <div class="hero-value mono">{{ result.local }}</div>
-            <div class="hero-meta">
-              <span>{{ result.week }}</span>
-              <span class="dot">·</span>
-              <span>{{ result.relative }}</span>
-            </div>
-            <CopyButton :text="result.local" class="hero-copy" />
+              本地时间（{{ tzOffsetLabel }}）
+            </span>
+            <CopyButton :text="result.local" size="small" />
           </div>
-
-          <!-- 次要格式列表 -->
-          <div class="result-list">
-            <div class="result-item group">
-              <span class="item-label">UTC 时间</span>
-              <span class="item-value mono break">{{ result.utc }}</span>
-              <CopyButton :text="result.utc" size="small" class="item-copy" />
-            </div>
-            <div class="result-item group">
-              <span class="item-label">ISO 8601</span>
-              <span class="item-value mono break">{{ result.iso }}</span>
-              <CopyButton :text="result.iso" size="small" class="item-copy" />
-            </div>
-            <div class="result-item group">
-              <span class="item-label">时间戳(秒)</span>
-              <span class="item-value mono">{{ result.s }}</span>
-              <CopyButton :text="String(result.s)" size="small" class="item-copy" />
-            </div>
-            <div class="result-item group">
-              <span class="item-label">时间戳(毫秒)</span>
-              <span class="item-value mono">{{ result.ms }}</span>
-              <CopyButton :text="String(result.ms)" size="small" class="item-copy" />
-            </div>
-          </div>
+          <div class="hero-card-value">{{ result.local }}</div>
+          <div class="hero-card-meta">{{ result.week }} · {{ result.relative }}</div>
         </div>
 
-        <!-- 无结果占位 -->
-        <div v-else key="empty" class="result-empty">
-          <span class="i-mdi-clock-time-four-outline empty-icon"></span>
-          <p>在上方输入时间戳或日期，结果会显示在这里</p>
+        <div class="rows-card result-list">
+          <div class="data-row">
+            <span class="data-label">UTC 时间</span>
+            <span class="data-value">{{ result.utc }}</span>
+            <CopyButton :text="result.utc" size="small" />
+          </div>
+          <div class="data-row">
+            <span class="data-label">ISO 8601</span>
+            <span class="data-value">{{ result.iso }}</span>
+            <CopyButton :text="result.iso" size="small" />
+          </div>
+          <div class="data-row">
+            <span class="data-label">时间戳（秒）</span>
+            <span class="data-value">{{ result.s }}</span>
+            <CopyButton :text="String(result.s)" size="small" />
+          </div>
+          <div class="data-row">
+            <span class="data-label">时间戳（毫秒）</span>
+            <span class="data-value">{{ result.ms }}</span>
+            <CopyButton :text="String(result.ms)" size="small" />
+          </div>
         </div>
-      </transition>
+      </template>
+
+      <div v-else class="empty-state result-empty">
+        <span class="i-mdi-clock-time-four-outline"></span>
+        <p>在上方输入时间戳或日期，结果会显示在这里</p>
+      </div>
     </div>
   </ToolPage>
 </template>
 
 <style scoped>
-/* ===== 顶部当前时间 + 时区 ===== */
 .topbar {
-  @apply flex items-center justify-between gap-4 mb-4 flex-shrink-0;
+  @apply flex items-center gap-3 mb-4 flex-shrink-0;
 }
 .now-card {
-  @apply flex items-center gap-3 p-4 rounded-2xl flex-1 min-w-0;
+  @apply flex items-center gap-3 px-4 py-3 rounded-xl flex-1 min-w-0;
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
 }
 .now-icon {
-  @apply w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-shrink-0;
-  background-color: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
+  @apply w-9 h-9 rounded-[10px] flex items-center justify-center text-lg flex-shrink-0;
+  background-color: var(--app-surface-secondary);
+  border: 1px solid var(--app-border-light);
+  color: var(--app-text-primary);
 }
 .now-info {
   @apply flex flex-col gap-1 min-w-0;
 }
 .now-full {
-  @apply text-lg font-semibold truncate;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--app-text-primary);
   letter-spacing: -0.01em;
 }
 .now-sub {
-  @apply flex items-center gap-2 flex-wrap;
+  @apply flex items-center flex-wrap;
+  gap: 6px;
 }
 .tz-badge {
-  @apply text-xs px-2 py-0.5 rounded-lg font-medium;
-  background-color: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: var(--app-surface-secondary);
+  color: var(--app-text-secondary);
+  margin-right: 4px;
 }
-.now-ts-mini {
-  @apply text-xs;
+.now-ts {
+  font-size: 12px;
   color: var(--app-text-secondary);
 }
 .tz-select {
-  width: 220px;
+  width: 200px;
   flex-shrink: 0;
 }
 
-/* ===== 输入区 ===== */
 .input-card {
-  @apply p-4 rounded-2xl mb-4 flex-shrink-0;
+  @apply p-4 rounded-xl mb-4 flex-shrink-0;
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
 }
 .input-header {
   @apply flex items-center justify-between gap-3 mb-3 flex-wrap;
 }
-.mode-tabs {
-  @apply flex items-center gap-2;
-}
-.mode-tab {
-  @apply px-4 py-1.5 rounded-lg text-sm font-medium cursor-pointer transition-all;
-  background-color: var(--app-surface-secondary);
-  border: 1px solid transparent;
-  color: var(--app-text-secondary);
-}
-.mode-tab:hover {
-  background-color: var(--app-border);
-  color: var(--app-text-primary);
-}
-.mode-tab.active {
-  background-color: var(--el-color-primary);
-  border-color: var(--el-color-primary);
-  color: var(--app-on-primary);
-}
 .main-input {
   width: 100%;
-}
-.mono-input :deep(.el-input__inner) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 15px;
 }
 .unit-row {
   @apply flex items-center gap-2 mt-3;
 }
-.field-label {
-  @apply text-xs font-medium;
-  color: var(--app-text-secondary);
-}
 
-/* ===== 结果区 ===== */
 .result-section {
-  @apply flex-1 min-h-0 overflow-y-auto;
+  @apply flex-1 min-h-0 overflow-y-auto flex flex-col gap-3;
 }
-.result-grid {
-  @apply flex flex-col gap-4;
-}
-
-/* 主结果 hero：静默卡片，靠大号等宽数字突出 */
-.result-hero {
-  @apply relative p-5 rounded-2xl;
-  background-color: var(--app-hero-bg);
-  border: 1px solid var(--app-border);
-  color: var(--app-hero-text);
-}
-.hero-label {
-  @apply flex items-center gap-1.5 text-sm font-medium mb-2;
-  color: var(--app-text-secondary);
-}
-.hero-value {
-  @apply text-3xl font-bold tracking-tight;
-  letter-spacing: -0.02em;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-.hero-meta {
-  @apply flex items-center gap-2 text-sm mt-2;
-  color: var(--app-text-secondary);
-}
-.hero-meta .dot {
-  opacity: 0.6;
-}
-.hero-copy {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-}
-.hero-copy :deep(.el-button) {
-  background-color: var(--app-surface);
-  border-color: var(--app-border);
-  color: var(--app-text-secondary);
-}
-.hero-copy :deep(.el-button:hover) {
-  background-color: var(--app-surface-secondary);
-  border-color: var(--app-text-tertiary);
-  color: var(--app-text-primary);
-}
-
-/* 次要格式列表 */
 .result-list {
-  @apply rounded-2xl overflow-hidden;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+  flex-shrink: 0;
 }
-.result-item {
-  @apply group flex items-center gap-3 px-4 py-3;
-  border-bottom: 1px solid var(--app-border);
-}
-.result-item:last-child {
-  border-bottom: none;
-}
-.result-item:hover {
-  background-color: var(--app-surface-secondary);
-}
-.item-label {
-  @apply text-xs font-medium w-24 flex-shrink-0;
-  color: var(--app-text-secondary);
-}
-.item-value {
-  @apply flex-1 text-sm font-medium;
-  color: var(--app-text-primary);
-}
-.item-value.break {
-  @apply break-all;
-}
-.item-copy {
-  @apply opacity-0 group-hover:opacity-100 transition-opacity duration-200;
-}
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-/* 空状态 */
 .result-empty {
-  @apply flex flex-col items-center justify-center py-12 gap-2 rounded-2xl;
-  background-color: var(--app-surface);
-  border: 1px dashed var(--app-border);
-  color: var(--app-text-secondary);
+  min-height: 180px;
 }
-.empty-icon {
-  font-size: 40px;
-  opacity: 0.4;
-}
-
-/* 淡入动画 */
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.fade-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-.fade-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
+.result-empty p {
+  margin: 0;
 }
 </style>
