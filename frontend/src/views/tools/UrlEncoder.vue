@@ -65,105 +65,67 @@ watch([input, mode], () => {
 </script>
 
 <template>
-  <ToolPage
+<ToolPage
     title="URL 编解码"
     description="encodeURI / encodeURIComponent 编码与解码"
     icon="i-mdi-link-variant"
   >
-    <div class="toolbar">
+    <div class="tool-bar">
       <el-radio-group v-model="mode">
         <el-radio-button value="component">encodeURIComponent</el-radio-button>
         <el-radio-button value="uri">encodeURI</el-radio-button>
       </el-radio-group>
-      <el-divider direction="vertical" />
-      <el-button type="primary" @click="encode">编码 →</el-button>
-      <el-button @click="decode">← 解码</el-button>
-      <el-button @click="reuseOutput">作为输入</el-button>
+      <div class="tool-bar-group">
+        <el-button type="primary" @click="encode">编码</el-button>
+        <el-button @click="decode">解码</el-button>
+      </div>
       <div class="spacer"></div>
-      <el-button :icon="Delete" text @click="clear">清空</el-button>
+      <div class="tool-bar-group">
+        <el-button text @click="reuseOutput">作为输入</el-button>
+        <el-button text :icon="Delete" @click="clear">清空</el-button>
+      </div>
     </div>
 
     <div class="panes">
-      <div class="pane">
-        <div class="pane-header">
-          <span class="pane-title">输入</span>
+      <div class="panel panel-focus">
+        <div class="panel-head">
+          <span class="panel-title">输入</span>
         </div>
-        <el-input
-          v-model="input"
-          type="textarea"
-          :rows="16"
-          resize="none"
-          placeholder="输入要编码 / 解码的 URL 或字符串"
-          class="code-input mono"
-        />
+        <div class="panel-body">
+          <el-input
+            v-model="input"
+            type="textarea"
+            resize="none"
+            placeholder="输入要编码 / 解码的 URL 或字符串"
+            class="panel-fill-input mono"
+          />
+        </div>
       </div>
-      <div class="pane">
-        <div class="pane-header">
-          <span class="pane-title">输出</span>
-          <CopyButton :text="output" v-if="output" />
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">输出</span>
+          <div class="panel-actions" v-if="output">
+            <el-button text size="small" @click="reuseOutput">作为输入</el-button>
+            <CopyButton :text="output" size="small" />
+          </div>
         </div>
-        <el-input
-          v-model="output"
-          type="textarea"
-          :rows="16"
-          resize="none"
-          readonly
-          placeholder="结果将显示在这里"
-          class="code-input mono"
-        />
+        <div class="panel-body">
+          <el-input
+            v-model="output"
+            type="textarea"
+            resize="none"
+            readonly
+            placeholder="结果将显示在这里"
+            class="panel-fill-input mono"
+          />
+        </div>
       </div>
     </div>
   </ToolPage>
 </template>
 
 <style scoped>
-.toolbar {
-  @apply flex items-center gap-3 mb-4 flex-shrink-0 flex-wrap px-3 py-2 rounded-2xl;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-
-.spacer {
-  flex: 1;
-}
-
 .panes {
-  @apply grid grid-cols-2 gap-3 flex-1 min-h-0;
-}
-
-.pane {
-  @apply flex flex-col min-h-0;
-}
-
-.pane-header {
-  @apply flex items-center justify-between mb-2 flex-shrink-0;
-}
-
-.pane-title {
-  @apply text-sm font-semibold;
-  color: var(--app-text-primary);
-}
-
-.code-input {
-  flex: 1;
-}
-
-.code-input :deep(.el-textarea__inner) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
-  line-height: 1.6;
-  border-radius: 12px;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-  box-shadow: none;
-  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.code-input :deep(.el-textarea__inner:focus) {
-  border-color: var(--el-color-primary);
-}
-
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  @apply grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 min-h-0;
 }
 </style>

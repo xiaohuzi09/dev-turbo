@@ -195,98 +195,78 @@ watch(indent, () => {
 </script>
 
 <template>
-  <ToolPage
+<ToolPage
     title="JSON 格式化"
     description="美化、压缩、校验、转义，支持语法高亮与实时统计"
     icon="i-mdi-code-json"
   >
-    <div class="json-formatter h-full flex flex-col min-h-0">
-      <!-- 工具栏：分组卡片 -->
-      <div class="toolbar-card">
-        <div class="toolbar">
-          <div class="tool-group">
-            <span class="group-label">格式化</span>
-            <el-button :icon="MagicStick" type="primary" @click="beautify">美化</el-button>
-            <el-button @click="minify">压缩</el-button>
-            <el-select v-model="indent" size="default" class="indent-select">
-              <el-option :value="2" label="2 空格" />
-              <el-option :value="4" label="4 空格" />
-              <el-option :value="0" label="Tab" />
-            </el-select>
-          </div>
-
-          <div class="tool-group">
-            <span class="group-label">转义</span>
-            <el-button @click="escape">转义</el-button>
-            <el-button @click="unescape">反转义</el-button>
-          </div>
-
-          <div class="tool-group">
-            <span class="group-label">数据</span>
-            <el-button :icon="Upload" @click="fileInput?.click()">导入</el-button>
-            <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="onFileUpload" />
-            <el-button :icon="Download" @click="downloadOutput">导出</el-button>
-            <el-button text @click="fillSample">示例</el-button>
-          </div>
-
-          <div class="spacer"></div>
-          <el-button :icon="Delete" text @click="clearAll">清空</el-button>
+    <div class="json-formatter">
+      <div class="tool-bar">
+        <div class="tool-bar-group">
+          <el-button type="primary" :icon="MagicStick" @click="beautify">美化</el-button>
+          <el-button @click="minify">压缩</el-button>
+          <el-select v-model="indent" class="indent-select" aria-label="缩进">
+            <el-option :value="2" label="2 空格" />
+            <el-option :value="4" label="4 空格" />
+            <el-option :value="0" label="Tab" />
+          </el-select>
+        </div>
+        <div class="tool-bar-group">
+          <span class="tool-label">转义</span>
+          <el-button @click="escape">转义</el-button>
+          <el-button @click="unescape">反转义</el-button>
+        </div>
+        <div class="spacer"></div>
+        <div class="tool-bar-group">
+          <el-button text @click="fillSample">示例</el-button>
+          <el-button text :icon="Upload" @click="fileInput?.click()">导入</el-button>
+          <el-button text :icon="Download" @click="downloadOutput">导出</el-button>
+          <el-button text :icon="Delete" @click="clearAll">清空</el-button>
+          <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="onFileUpload" />
         </div>
       </div>
 
-      <!-- 输入输出双栏 -->
       <div class="panes">
-        <!-- 输入栏 -->
-        <div class="pane">
-          <div class="pane-header">
-            <div class="pane-title-row">
-              <span class="pane-title">输入</span>
-              <span
-                v-if="hasContent"
-                class="valid-tag"
-                :class="{ ok: isValid, bad: !isValid }"
-              >
-                <span class="dot"></span>
-                {{ isValid ? "合法 JSON" : "格式错误" }}
+        <div class="panel panel-focus pane">
+          <div class="panel-head">
+            <div class="head-left">
+              <span class="panel-title">输入</span>
+              <span v-if="hasContent" class="valid-tag" :class="{ ok: isValid, bad: !isValid }">
+                <span class="dot"></span>{{ isValid ? "合法 JSON" : "格式错误" }}
               </span>
             </div>
-            <!-- 实时统计 -->
             <div v-if="stats" class="stats-bar">
               <span class="stat-chip"><b>{{ stats.keys }}</b> 键</span>
               <span class="stat-chip"><b>{{ stats.depth }}</b> 层</span>
               <span v-if="stats.arrayItems" class="stat-chip"><b>{{ stats.arrayItems }}</b> 数组项</span>
-              <span class="stat-chip"><b>{{ formatSize(stats.size) }}</b></span>
+              <span class="stat-chip">{{ formatSize(stats.size) }}</span>
             </div>
           </div>
-          <el-input
-            v-model="input"
-            type="textarea"
-            resize="none"
-            placeholder='粘贴或输入 JSON，例如 {"name":"dev-turbo","version":1}'
-            class="code-input mono"
-            :class="{ invalid: hasContent && !isValid }"
-          />
-          <transition name="fade">
-            <div v-if="hasContent && !isValid" class="inline-error">
-              <span class="i-mdi-alert-circle-outline"></span>
-              <span>JSON 格式有误，请检查引号、逗号、括号是否匹配</span>
-            </div>
-          </transition>
+          <div class="panel-body">
+            <el-input
+              v-model="input"
+              type="textarea"
+              resize="none"
+              placeholder='粘贴或输入 JSON，例如 {"name":"dev-turbo","version":1}'
+              class="panel-fill-input mono"
+            />
+          </div>
+          <div v-if="hasContent && !isValid" class="inline-error">
+            <span class="i-mdi-alert-circle-outline"></span>
+            <span>JSON 格式有误，请检查引号、逗号、括号是否匹配</span>
+          </div>
         </div>
 
-        <!-- 输出栏：带语法高亮 -->
-        <div class="pane">
-          <div class="pane-header">
-            <div class="pane-title-row">
-              <span class="pane-title">输出</span>
-              <div class="output-actions" v-if="output">
-                <el-button text size="small" @click="outputToInput">→ 作为输入</el-button>
-                <CopyButton :text="output" size="small" />
-              </div>
+        <div class="panel pane">
+          <div class="panel-head">
+            <span class="panel-title">输出</span>
+            <div class="panel-actions" v-if="output">
+              <el-button text size="small" @click="outputToInput">作为输入</el-button>
+              <CopyButton :text="output" size="small" />
             </div>
           </div>
-          <div class="code-output mono">
-            <pre v-if="output" v-html="highlightedOutput"></pre>
+          <div class="panel-body">
+            <pre v-if="output" class="panel-code" v-html="highlightedOutput"></pre>
             <div v-else class="output-empty">
               <span class="i-mdi-code-braces empty-icon"></span>
               <p>点击「美化」或「压缩」，结果会显示在这里</p>
@@ -300,171 +280,73 @@ watch(indent, () => {
 
 <style scoped>
 .json-formatter {
-  /* JSON 语法高亮色（通过全局 CSS 变量适配深浅模式） */
+  @apply flex-1 min-h-0 flex flex-col;
   --json-key: var(--app-code-key);
   --json-string: var(--app-code-string);
   --json-number: var(--app-code-number);
   --json-bool: var(--app-code-bool);
 }
 
-/* ===== 工具栏 ===== */
-.toolbar-card {
-  @apply mb-4 p-3 rounded-2xl flex-shrink-0;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.toolbar {
-  @apply flex items-center gap-4 flex-shrink-0 flex-wrap;
-}
-.tool-group {
-  @apply flex items-center gap-2 px-3 py-2 rounded-xl;
-  background-color: var(--app-surface-secondary);
-  border: 1px solid var(--app-border);
-}
-.group-label {
-  @apply text-xs font-medium mr-1;
-  color: var(--app-text-secondary);
-}
 .indent-select {
   width: 96px;
 }
-.spacer {
-  flex: 1;
-}
 
-/* ===== 双栏 ===== */
 .panes {
   @apply grid grid-cols-1 lg:grid-cols-2 gap-3 flex-1 min-h-0;
 }
-.pane {
-  @apply flex flex-col min-h-0;
-}
-.pane-header {
-  @apply flex items-center justify-between gap-3 mb-2 flex-shrink-0;
-}
-.pane-title-row {
-  @apply flex items-center gap-2;
-}
-.pane-title {
-  @apply text-sm font-semibold;
-  color: var(--app-text-primary);
+
+.head-left {
+  @apply flex items-center gap-2.5 min-w-0;
 }
 
-/* 合法性标签 */
+.stats-bar {
+  @apply flex items-center gap-1.5 flex-wrap;
+}
+
 .valid-tag {
-  @apply flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-lg;
+  @apply inline-flex items-center gap-1.5 text-[11px] font-medium px-2 rounded-md;
+  height: 20px;
 }
 .valid-tag .dot {
   @apply w-1.5 h-1.5 rounded-full;
 }
 .valid-tag.ok {
-  background-color: color-mix(in srgb, var(--el-color-success) 12%, transparent);
-  color: var(--el-color-success);
+  background-color: color-mix(in srgb, var(--app-success) 10%, transparent);
+  color: var(--app-success);
 }
 .valid-tag.ok .dot {
-  background-color: var(--el-color-success);
+  background-color: var(--app-success);
 }
 .valid-tag.bad {
-  background-color: color-mix(in srgb, var(--el-color-danger) 12%, transparent);
-  color: var(--el-color-danger);
+  background-color: color-mix(in srgb, var(--app-danger) 10%, transparent);
+  color: var(--app-danger);
 }
 .valid-tag.bad .dot {
-  background-color: var(--el-color-danger);
+  background-color: var(--app-danger);
 }
 
-/* 统计条 */
-.stats-bar {
-  @apply flex items-center gap-1.5 flex-wrap;
-}
-.stat-chip {
-  @apply text-xs px-2 py-0.5 rounded-lg;
-  background-color: var(--app-surface-secondary);
-  color: var(--app-text-secondary);
-}
-.stat-chip b {
-  color: var(--app-text-primary);
-  font-weight: 600;
-}
-
-/* 代码输入框 */
-.code-input {
-  flex: 1;
-  min-height: 0;
-}
-.code-input :deep(.el-textarea__inner) {
-  /* 继承 wrapper 的高度，撑满整个 pane（默认只有 2 行高） */
-  height: 100%;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
-  line-height: 1.6;
-  border-radius: 12px;
-  background-color: var(--app-surface-secondary);
-  border: 1px solid transparent;
-  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.code-input :deep(.el-textarea__inner:focus) {
-  border-color: var(--el-color-primary);
-}
-.code-input.invalid :deep(.el-textarea__inner) {
-  border-color: var(--el-color-danger);
-}
-
-/* 行内错误提示 */
 .inline-error {
-  @apply flex items-center gap-1.5 text-xs mt-2 px-2.5 py-1.5 rounded-lg;
-  background-color: color-mix(in srgb, var(--el-color-danger) 8%, transparent);
-  color: var(--el-color-danger);
+  @apply flex items-center gap-1.5 text-xs px-4 py-2 flex-shrink-0;
+  border-top: 1px solid var(--el-color-danger-light-8);
+  background-color: var(--el-color-danger-light-9);
+  color: var(--app-danger);
 }
 
-/* 代码输出区（语法高亮） */
-.code-output {
-  @apply flex-1 rounded-xl overflow-auto p-3;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.code-output pre {
-  @apply m-0 text-sm leading-relaxed whitespace-pre;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
 .output-empty {
-  @apply h-full flex flex-col items-center justify-center gap-2;
-  color: var(--app-text-secondary);
+  @apply flex-1 flex flex-col items-center justify-center gap-2;
+  color: var(--app-text-tertiary);
+  font-size: 12.5px;
+}
+.output-empty p {
+  margin: 0;
 }
 .empty-icon {
-  @apply text-4xl;
-  opacity: 0.35;
+  @apply text-3xl;
+  opacity: 0.4;
 }
 
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.output-actions {
-  @apply flex items-center gap-1;
-}
-
-/* ===== 语法高亮配色 ===== */
-.code-output :deep(.json-key) {
-  color: var(--json-key);
-}
-.code-output :deep(.json-string) {
-  color: var(--json-string);
-}
-.code-output :deep(.json-number) {
-  color: var(--json-number);
-}
-.code-output :deep(.json-bool) {
-  color: var(--json-bool);
-}
-
-/* 淡入动画 */
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
+.panel-code :deep(.json-key) { color: var(--json-key); }
+.panel-code :deep(.json-string) { color: var(--json-string); }
+.panel-code :deep(.json-number) { color: var(--json-number); }
+.panel-code :deep(.json-bool) { color: var(--json-bool); }
 </style>

@@ -215,249 +215,180 @@ const hasResult = computed(() =>
 </script>
 
 <template>
-  <ToolPage
+<ToolPage
     title="Hash 计算"
     description="计算文本或文件的 MD5 / SHA-1 / SHA-256 / SHA-512，支持校验比对"
     icon="i-mdi-fingerprint"
   >
-    <div class="hash-tool h-full flex flex-col min-h-0">
-      <!-- 模式切换 + 选项 -->
-      <div class="options-bar">
-        <div class="mode-tabs">
-          <button
-            class="mode-tab"
-            :class="{ active: mode === 'text' }"
-            @click="mode = 'text'"
-          >
-            文本
-          </button>
-          <button
-            class="mode-tab"
-            :class="{ active: mode === 'file' }"
-            @click="mode = 'file'"
-          >
-            文件
-          </button>
+    <div class="hash-tool">
+      <div class="tool-bar">
+        <div class="seg-bar">
+          <button class="seg-item" :class="{ active: mode === 'text' }" @click="mode = 'text'">文本</button>
+          <button class="seg-item" :class="{ active: mode === 'file' }" @click="mode = 'file'">文件</button>
         </div>
-        <el-divider direction="vertical" />
-        <el-switch v-model="uppercase" active-text="大写" inline-prompt />
+        <div class="tool-bar-group switch-group">
+          <el-switch v-model="uppercase" />
+          <span class="tool-label">大写输出</span>
+        </div>
         <div class="spacer"></div>
-        <el-button :icon="Delete" text @click="clearAll">清空</el-button>
+        <el-button text :icon="Delete" @click="clearAll">清空</el-button>
       </div>
 
-      <!-- 输入区 -->
-      <div class="input-section">
-        <!-- 文本模式 -->
-        <template v-if="mode === 'text'">
-          <el-input
-            v-model="textInput"
-            type="textarea"
-            :rows="5"
-            resize="none"
-            placeholder="输入要计算摘要的文本，结果实时更新"
-            class="mono code-input"
-          />
-          <div class="stats-bar" v-if="textInput">
+      <!-- 输入面板 -->
+      <div class="panel panel-focus hash-input-panel">
+        <div class="panel-head">
+          <span class="panel-title">{{ mode === "text" ? "输入文本" : "选择文件" }}</span>
+          <div v-if="mode === 'text' && textInput" class="panel-actions">
             <span class="stat-chip"><b>{{ stats.chars }}</b> 字符</span>
             <span class="stat-chip"><b>{{ stats.bytes }}</b> 字节</span>
           </div>
-        </template>
-
-        <!-- 文件模式：拖拽区 -->
-        <template v-else>
-          <div
-            class="dropzone"
-            :class="{ dragging: isDragging, hasfile: !!fileInfo }"
-            @click="fileInput?.click()"
-            @drop.prevent="onDrop"
-            @dragover.prevent="onDragOver"
-            @dragleave="onDragLeave"
-          >
-            <input
-              ref="fileInput"
-              type="file"
-              class="hidden-input"
-              @change="onFileSelected"
-            />
-            <template v-if="!fileInfo">
-              <span class="i-mdi-tray-arrow-up dropzone-icon"></span>
-              <p class="dropzone-text">点击选择文件，或拖拽文件到此处</p>
-              <p class="dropzone-hint">支持任意类型文件</p>
-            </template>
-            <template v-else>
-              <span class="i-mdi-file-check-outline dropzone-icon small"></span>
-              <div class="file-info">
-                <div class="file-name">{{ fileInfo.name }}</div>
-                <div class="file-meta">{{ formatSize(fileInfo.size) }}</div>
-              </div>
-              <el-button text size="small" @click.stop="fileInput?.click()">
-                更换文件
-              </el-button>
-            </template>
-          </div>
-          <!-- 文件读取进度 -->
-          <div v-if="loading && fileProgress < 100" class="progress-bar">
-            <el-progress :percentage="fileProgress" :show-text="false" />
-            <span class="progress-text">读取中 {{ fileProgress }}%</span>
-          </div>
-        </template>
+        </div>
+        <div class="panel-body">
+          <el-input
+            v-if="mode === 'text'"
+            v-model="textInput"
+            type="textarea"
+            :rows="4"
+            resize="none"
+            placeholder="输入要计算摘要的文本，结果实时更新"
+            class="panel-auto-input"
+          />
+          <template v-else>
+            <div
+              class="dropzone"
+              :class="{ dragging: isDragging, hasfile: !!fileInfo }"
+              @click="fileInput?.click()"
+              @drop.prevent="onDrop"
+              @dragover.prevent="onDragOver"
+              @dragleave="onDragLeave"
+            >
+              <input ref="fileInput" type="file" class="hidden-input" @change="onFileSelected" />
+              <template v-if="!fileInfo">
+                <span class="i-mdi-tray-arrow-up dropzone-icon"></span>
+                <p class="dropzone-text">点击选择文件，或拖拽文件到此处</p>
+                <p class="dropzone-hint">支持任意类型文件</p>
+              </template>
+              <template v-else>
+                <span class="i-mdi-file-check-outline dropzone-icon small"></span>
+                <div class="file-info">
+                  <div class="file-name">{{ fileInfo.name }}</div>
+                  <div class="file-meta">{{ formatSize(fileInfo.size) }}</div>
+                </div>
+                <el-button size="small" @click.stop="fileInput?.click()">更换文件</el-button>
+              </template>
+            </div>
+            <div v-if="loading && fileProgress < 100" class="progress-bar">
+              <el-progress :percentage="fileProgress" :show-text="false" />
+              <span class="progress-text">读取中 {{ fileProgress }}%</span>
+            </div>
+          </template>
+        </div>
       </div>
 
-      <!-- hash 校验区 -->
-      <div class="verify-section" v-if="hasResult">
-        <div class="verify-title">
-          <span class="i-mdi-shield-check-outline"></span>
-          <span>Hash 校验</span>
-        </div>
-        <el-input
-          v-model="expectedHash"
-          placeholder="粘贴预期的 hash 值，自动比对是否匹配"
-          clearable
-          class="mono verify-input"
-        >
-          <template #append>
-            <span
-              v-if="matchResult"
-              class="verify-badge"
-              :class="{ ok: matchResult.matched, bad: !matchResult.matched }"
-            >
-              <el-icon><Check v-if="matchResult.matched" /><Close v-else /></el-icon>
+      <div class="lower-scroll">
+        <!-- Hash 校验 -->
+        <div class="verify-section" v-if="hasResult">
+          <div class="verify-head">
+            <span class="panel-title">Hash 校验比对</span>
+            <span v-if="matchResult" class="verify-badge" :class="{ ok: matchResult.matched, bad: !matchResult.matched }">
+              <span :class="matchResult.matched ? 'i-mdi-check-circle-outline' : 'i-mdi-close-circle-outline'"></span>
               {{ matchResult.matched ? "匹配 " + matchResult.algo.toUpperCase() : "不匹配" }}
             </span>
-          </template>
-        </el-input>
-      </div>
+          </div>
+          <el-input
+            v-model="expectedHash"
+            placeholder="粘贴预期的 hash 值，自动比对是否匹配"
+            clearable
+            class="mono-input verify-input"
+          />
+        </div>
 
-      <!-- 结果区 -->
-      <transition name="fade" mode="out-in">
-        <div v-if="hasResult" :key="'results'" class="result-area">
-          <!-- 主结果：SHA-256 大卡 -->
-          <div class="result-hero">
-            <div class="hero-label">
-              <span class="i-mdi-shield-key"></span>
-              <span>SHA-256（最常用）</span>
+        <!-- 结果区 -->
+        <template v-if="hasResult">
+          <div class="hero-card result-hero-card">
+            <div class="hero-card-head">
+              <span class="hero-card-label">SHA-256（最常用）</span>
+              <CopyButton :text="mainResult" size="small" />
             </div>
-            <code class="hero-value mono">{{ mainResult }}</code>
-            <CopyButton :text="mainResult" class="hero-copy" />
+            <code class="hero-card-value">{{ mainResult }}</code>
           </div>
 
-          <!-- 其它算法列表 -->
-          <div class="result-list">
+          <div class="rows-card result-list">
             <div
               v-for="algo in algorithms.filter((a) => a.key !== 'sha256')"
               :key="algo.key"
-              class="result-item"
+              class="data-row algo-row"
             >
-              <div class="item-head">
-                <span class="item-label">{{ algo.label }}</span>
-                <span class="item-bit">{{ algo.bit }} bit</span>
+              <div class="algo-meta">
+                <span class="algo-name">{{ algo.label }}</span>
+                <span class="algo-bit">{{ algo.bit }} bit</span>
               </div>
-              <code class="item-value mono break">{{ results[algo.key] }}</code>
+              <code class="data-value">{{ results[algo.key] }}</code>
               <CopyButton :text="results[algo.key]" size="small" />
             </div>
           </div>
-        </div>
+        </template>
 
-        <!-- 空状态 -->
-        <div v-else-if="!loading" :key="'empty'" class="result-empty">
-          <span class="i-mdi-fingerprint empty-icon"></span>
-          <p v-if="mode === 'text'">输入文本后，4 种 hash 结果会显示在这里</p>
-          <p v-else>选择文件后，4 种 hash 结果会显示在这里</p>
+        <div v-else-if="!loading" class="empty-state result-empty">
+          <span class="i-mdi-fingerprint"></span>
+          <p>{{ mode === "text" ? "输入文本后，4 种 hash 结果会显示在这里" : "选择文件后，4 种 hash 结果会显示在这里" }}</p>
         </div>
-      </transition>
+      </div>
     </div>
   </ToolPage>
 </template>
 
 <style scoped>
-/* ===== 选项栏 ===== */
-.options-bar {
-  @apply flex items-center gap-3 mb-4 flex-shrink-0 px-3 py-2.5 rounded-xl;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.mode-tabs {
-  @apply flex items-center gap-1;
-}
-.mode-tab {
-  @apply px-3.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer transition-all;
-  background-color: var(--app-surface-secondary);
-  border: none;
-  color: var(--app-text-secondary);
-}
-.mode-tab:hover {
-  color: var(--app-text-primary);
-}
-.mode-tab.active {
-  background-color: var(--el-color-primary);
-  color: var(--app-on-primary);
-}
-.spacer {
-  flex: 1;
+.hash-tool {
+  @apply flex-1 min-h-0 flex flex-col overflow-hidden;
 }
 
-/* ===== 输入区 ===== */
-.input-section {
-  @apply mb-4 flex-shrink-0;
-}
-.code-input :deep(.el-textarea__inner) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
-  border-radius: 12px;
-  background-color: var(--app-surface-secondary);
-  border: 1px solid transparent;
-  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.code-input :deep(.el-textarea__inner:focus) {
-  border-color: var(--el-color-primary);
-}
-.stats-bar {
-  @apply flex items-center gap-2 mt-2;
-}
-.stat-chip {
-  @apply text-xs px-2 py-0.5 rounded-lg;
-  background-color: var(--app-surface-secondary);
-  color: var(--app-text-secondary);
-}
-.stat-chip b {
-  color: var(--app-text-primary);
-  font-weight: 600;
+.switch-group {
+  gap: 6px;
 }
 
-/* ===== 文件拖拽区 ===== */
+.hash-input-panel {
+  flex-shrink: 0;
+  margin-bottom: 16px;
+}
+
 .dropzone {
-  @apply flex flex-col items-center justify-center gap-2 p-8 rounded-2xl cursor-pointer transition-all;
+  @apply m-3.5 flex flex-col items-center justify-center gap-1.5 p-6 cursor-pointer;
+  border: 1.5px dashed var(--app-border);
+  border-radius: 8px;
   background-color: var(--app-surface);
-  border: 2px dashed var(--app-border);
-  min-height: 160px;
+  min-height: 124px;
+  transition: border-color var(--app-transition-fast), background-color var(--app-transition-fast);
 }
 .dropzone:hover,
 .dropzone.dragging {
-  border-color: var(--el-color-primary);
-  background-color: var(--el-color-primary-light-9);
+  border-color: var(--app-primary-light-7);
+  background-color: var(--app-surface-secondary);
 }
 .dropzone.hasfile {
   flex-direction: row;
-  gap: 16px;
-  padding: 20px;
+  gap: 14px;
+  padding: 16px;
   border-style: solid;
+  min-height: 0;
 }
 .dropzone-icon {
-  @apply text-5xl;
-  color: var(--app-text-secondary);
-  opacity: 0.5;
+  font-size: 32px;
+  color: var(--app-text-tertiary);
 }
 .dropzone-icon.small {
-  @apply text-4xl;
-  color: var(--el-color-primary);
-  opacity: 1;
+  font-size: 28px;
+  color: var(--app-primary);
 }
 .dropzone-text {
-  @apply text-sm font-medium m-0;
+  font-size: 13px;
+  font-weight: 500;
+  margin: 0;
   color: var(--app-text-primary);
 }
 .dropzone-hint {
-  @apply text-xs m-0;
+  font-size: 12px;
+  margin: 0;
   color: var(--app-text-secondary);
 }
 .hidden-input {
@@ -475,140 +406,71 @@ const hasResult = computed(() =>
   color: var(--app-text-secondary);
 }
 
-/* 进度条 */
 .progress-bar {
-  @apply flex items-center gap-3 mt-2;
+  @apply flex items-center gap-3 px-3.5 pb-3;
 }
 .progress-bar :deep(.el-progress) {
   flex: 1;
 }
 .progress-text {
-  @apply text-xs flex-shrink-0;
+  font-size: 12px;
   color: var(--app-text-secondary);
 }
 
-/* ===== 校验区 ===== */
+.lower-scroll {
+  @apply flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pr-0.5;
+}
+
 .verify-section {
-  @apply mb-4 p-4 rounded-2xl flex-shrink-0;
+  @apply p-4 rounded-xl flex-shrink-0;
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
 }
-.verify-title {
-  @apply flex items-center gap-1.5 text-sm font-semibold mb-2;
-  color: var(--app-text-primary);
-}
-.verify-input :deep(.el-input__inner) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+.verify-head {
+  @apply flex items-center justify-between gap-3 mb-2.5;
 }
 .verify-badge {
-  @apply flex items-center gap-1 text-xs font-medium whitespace-nowrap px-2 py-0.5 rounded-lg;
+  @apply inline-flex items-center gap-1 text-xs font-medium px-2 rounded-md;
+  height: 22px;
 }
 .verify-badge.ok {
-  background-color: color-mix(in srgb, var(--el-color-success) 12%, transparent);
-  color: var(--el-color-success);
+  background-color: var(--el-color-success-light-9);
+  color: var(--app-success);
 }
 .verify-badge.bad {
-  background-color: color-mix(in srgb, var(--el-color-danger) 12%, transparent);
-  color: var(--el-color-danger);
+  background-color: var(--el-color-danger-light-9);
+  color: var(--app-danger);
 }
 
-/* ===== 结果区 ===== */
-.result-area {
-  @apply flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto;
+.result-hero-card {
+  flex-shrink: 0;
 }
 
-/* 主结果 hero：静默卡片，靠字号字重突出 */
-.result-hero {
-  @apply relative p-5 rounded-2xl;
-  background-color: var(--app-hero-bg);
-  border: 1px solid var(--app-border);
-  color: var(--app-hero-text);
-}
-.hero-label {
-  @apply flex items-center gap-1.5 text-sm font-medium mb-2;
-  color: var(--app-text-secondary);
-}
-.hero-value {
-  @apply text-base font-bold break-all;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: -0.01em;
-}
-.hero-copy {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-}
-.hero-copy :deep(.el-button) {
-  background-color: var(--app-surface);
-  border-color: var(--app-border);
-  color: var(--app-text-secondary);
-}
-.hero-copy :deep(.el-button:hover) {
-  background-color: var(--app-surface-secondary);
-  border-color: var(--app-text-tertiary);
-  color: var(--app-text-primary);
-}
-
-/* 其它算法列表 */
 .result-list {
-  @apply rounded-2xl overflow-hidden;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.result-item {
-  @apply flex items-center gap-3 px-4 py-3;
-  border-bottom: 1px solid var(--app-border);
-}
-.result-item:last-child {
-  border-bottom: none;
-}
-.result-item:hover {
-  background-color: var(--app-surface-secondary);
-}
-.item-head {
-  @apply flex flex-col w-20 flex-shrink-0;
-}
-.item-label {
-  @apply text-sm font-semibold;
-  color: var(--app-text-primary);
-}
-.item-bit {
-  @apply text-xs;
-  color: var(--app-text-secondary);
-}
-.item-value {
-  @apply flex-1 text-sm break-all;
-  color: var(--app-text-primary);
+  flex-shrink: 0;
 }
 
-/* 空状态 */
+.algo-meta {
+  @apply flex flex-col flex-shrink-0;
+  width: 96px;
+}
+.algo-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-text-primary);
+}
+.algo-bit {
+  font-size: 11px;
+  font-family: var(--app-font-mono);
+  color: var(--app-text-tertiary);
+}
+
 .result-empty {
-  @apply flex flex-col items-center justify-center py-12 gap-2 flex-1;
-  color: var(--app-text-secondary);
+  min-height: 180px;
 }
-.empty-icon {
-  @apply text-4xl;
-  opacity: 0.35;
-}
-
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-.break {
-  @apply break-all;
-}
-
-/* 淡入动画 */
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.fade-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-.fade-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
+.result-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--app-text-tertiary);
 }
 </style>

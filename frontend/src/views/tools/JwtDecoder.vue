@@ -110,177 +110,126 @@ const fillSample = () => {
 </script>
 
 <template>
-  <ToolPage
+<ToolPage
     title="JWT 解码"
     description="解析 JWT Token 的 Header 与 Payload（仅解码，不验证签名）"
     icon="i-mdi-shield-key-outline"
   >
-    <div class="input-card">
-      <div class="card-header">
-        <span class="card-title">Paste JWT Token</span>
-        <el-button text size="small" @click="fillSample">填入示例</el-button>
+    <div class="jwt-wrap">
+      <div class="panel panel-focus input-panel">
+        <div class="panel-head">
+          <span class="panel-title">JWT Token</span>
+          <div class="panel-actions">
+            <el-button text size="small" @click="fillSample">填入示例</el-button>
+            <el-button v-if="token" text size="small" @click="token = ''">清空</el-button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <el-input
+            v-model="token"
+            type="textarea"
+            :rows="4"
+            resize="none"
+            placeholder="eyJhbGciOi...eyJzdWIi..."
+            class="panel-auto-input mono"
+          />
+        </div>
       </div>
-      <el-input
-        v-model="token"
-        type="textarea"
-        :rows="4"
-        resize="none"
-        placeholder="eyJhbGciOi...eyJzdWIi..."
-        class="jwt-input mono"
+
+      <el-alert
+        v-if="errorMsg"
+        :title="errorMsg"
+        type="error"
+        show-icon
+        :closable="false"
+        class="error-alert"
       />
-    </div>
 
-    <el-alert
-      v-if="errorMsg"
-      :title="errorMsg"
-      type="error"
-      show-icon
-      :closable="false"
-      class="error-alert"
-    />
+      <div
+        v-if="decoded && decoded.expired !== null"
+        class="exp-status"
+        :class="{ expired: decoded.expired }"
+      >
+        <span :class="decoded.expired ? 'i-mdi-alert-circle-outline' : 'i-mdi-check-circle-outline'"></span>
+        <span v-if="decoded.expired">Token 已过期（{{ expDisplay }}）</span>
+        <span v-else>Token 有效 · 过期时间：{{ expDisplay }}</span>
+      </div>
 
-    <!-- 过期状态提示 -->
-    <div
-      v-if="decoded && decoded.expired !== null"
-      class="exp-status"
-      :class="{ expired: decoded.expired }"
-    >
-      <span
-        :class="
-          decoded.expired
-            ? 'i-mdi-alert-circle-outline'
-            : 'i-mdi-check-circle-outline'
-        "
-      ></span>
-      <span v-if="decoded.expired">Token 已过期（{{ expDisplay }}）</span>
-      <span v-else>Token 未过期，过期时间：{{ expDisplay }}</span>
-    </div>
-
-    <div v-if="decoded" class="panes">
-      <div class="pane">
-        <div class="pane-header">
-          <span class="pane-title">Header</span>
-          <CopyButton :text="decoded.header.json" size="small" />
+      <div v-if="decoded" class="panes">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Header</span>
+            <div class="panel-actions">
+              <CopyButton :text="decoded.header.json" size="small" />
+            </div>
+          </div>
+          <div class="panel-body">
+            <pre class="panel-code">{{ decoded.header.json }}</pre>
+          </div>
         </div>
-        <pre class="code-block mono">{{ decoded.header.json }}</pre>
-      </div>
-      <div class="pane">
-        <div class="pane-header">
-          <span class="pane-title">Payload</span>
-          <CopyButton :text="decoded.payload.json" size="small" />
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Payload</span>
+            <div class="panel-actions">
+              <CopyButton :text="decoded.payload.json" size="small" />
+            </div>
+          </div>
+          <div class="panel-body">
+            <pre class="panel-code">{{ decoded.payload.json }}</pre>
+          </div>
         </div>
-        <pre class="code-block mono">{{ decoded.payload.json }}</pre>
       </div>
-    </div>
 
-    <div v-if="decoded" class="meta-card">
-      <div class="meta-row">
-        <span class="meta-label">签名段 (Signature)</span>
-        <code class="meta-value mono">{{ decoded.signature }}</code>
-      </div>
-      <div v-if="iatDisplay" class="meta-row">
-        <span class="meta-label">签发时间 (iat)</span>
-        <code class="meta-value mono">{{ iatDisplay }}</code>
+      <div v-if="decoded" class="rows-card meta-list">
+        <div class="data-row">
+          <span class="data-label meta-label">Signature</span>
+          <code class="data-value">{{ decoded.signature }}</code>
+        </div>
+        <div v-if="iatDisplay" class="data-row">
+          <span class="data-label meta-label">签发时间 (iat)</span>
+          <code class="data-value">{{ iatDisplay }}</code>
+        </div>
       </div>
     </div>
   </ToolPage>
 </template>
 
 <style scoped>
-.input-card {
-  @apply flex flex-col gap-3 p-4 rounded-2xl mb-4 flex-shrink-0;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+.jwt-wrap {
+  @apply flex-1 min-h-0 flex flex-col overflow-y-auto;
 }
 
-.card-header {
-  @apply flex items-center justify-between gap-2;
-}
-
-.card-title {
-  @apply text-sm font-semibold;
-  color: var(--app-text-primary);
-}
-
-.jwt-input {
-  width: 100%;
-}
-
-.jwt-input :deep(.el-textarea__inner) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
-  line-height: 1.6;
-  border-radius: 12px;
-  background-color: var(--app-surface-secondary);
-  box-shadow: inset 0 0 0 1px transparent;
-  transition: box-shadow 0.2s;
-}
-
-.jwt-input :deep(.el-textarea__inner:focus) {
-  box-shadow: inset 0 0 0 1px var(--el-color-primary);
+.input-panel {
+  flex-shrink: 0;
+  margin-bottom: 12px;
 }
 
 .error-alert {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  flex-shrink: 0;
 }
 
 .exp-status {
-  @apply flex items-center gap-2 px-3 py-2 mb-4 rounded-lg text-sm font-medium flex-shrink-0;
+  @apply flex items-center gap-2 px-3.5 rounded-lg text-xs font-medium flex-shrink-0 mb-3;
+  min-height: 34px;
   background-color: var(--el-color-success-light-9);
-  color: var(--el-color-success);
+  color: var(--app-success);
 }
-
 .exp-status.expired {
   background-color: var(--el-color-danger-light-9);
-  color: var(--el-color-danger);
+  color: var(--app-danger);
 }
 
 .panes {
-  @apply grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 min-h-0 mb-4;
+  @apply grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 min-h-0 mb-3;
+  min-height: 200px;
 }
 
-.pane {
-  @apply flex flex-col min-h-0 gap-2;
+.meta-list {
+  margin-bottom: 2px;
 }
-
-.pane-header {
-  @apply flex items-center justify-between gap-2 flex-shrink-0;
-}
-
-.pane-title {
-  @apply text-sm font-semibold;
-  color: var(--app-text-primary);
-}
-
-.code-block {
-  @apply flex-1 m-0 p-3 rounded-xl overflow-auto text-xs leading-relaxed;
-  background-color: var(--app-surface-secondary);
-  border: 1px solid var(--app-border);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
-.meta-card {
-  @apply flex flex-col gap-2 p-4 rounded-2xl flex-shrink-0;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-
-.meta-row {
-  @apply flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-2;
-}
-
 .meta-label {
-  @apply text-xs font-medium sm:w-28 flex-shrink-0 pt-0.5;
-  color: var(--app-text-secondary);
-}
-
-.meta-value {
-  @apply flex-1 px-2 py-1 rounded-lg text-xs break-all;
-  background-color: var(--app-surface-secondary);
-  color: var(--app-text-primary);
-}
-
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  width: 110px;
 }
 </style>

@@ -222,10 +222,14 @@ onMounted(() => {
     <!-- 页面标题 -->
     <header class="page-header">
       <div class="page-title-row">
-        <span class="i-mdi-key-chain page-icon"></span>
-        <h2 class="page-title">密钥管理</h2>
+        <div class="page-icon-chip">
+          <span class="i-mdi-key-chain page-icon"></span>
+        </div>
+        <div class="page-title-text">
+          <h2 class="page-title">密钥管理</h2>
+          <p class="page-desc">安全存储和管理 API Key、数据库凭证与密钥对</p>
+        </div>
       </div>
-      <p class="page-desc">安全存储和管理 API Key、数据库凭证与密钥对</p>
     </header>
 
     <!-- 头部工具栏 -->
@@ -467,35 +471,45 @@ onMounted(() => {
 
 <style scoped>
 .key-manager {
-  @apply w-full h-full flex flex-col p-6 box-border;
+  @apply w-full h-full flex flex-col box-border overflow-hidden;
+  padding: 24px 28px;
 }
 
 /* 页面标题 */
 .page-header {
-  @apply mb-4 flex-shrink-0;
+  @apply pb-4 mb-5 flex-shrink-0;
+  border-bottom: 1px solid var(--app-border-light);
 }
 .page-title-row {
-  @apply flex items-center gap-2;
+  @apply flex items-center gap-3;
+}
+.page-icon-chip {
+  @apply w-[38px] h-[38px] rounded-[10px] flex items-center justify-center flex-shrink-0;
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-border);
+  color: var(--app-text-primary);
 }
 .page-icon {
-  font-size: 22px;
-  color: var(--el-color-primary);
+  font-size: 19px;
+  color: var(--app-text-primary);
+}
+.page-title-text {
+  @apply flex flex-col gap-0.5 min-w-0;
 }
 .page-title {
-  @apply text-xl font-semibold m-0;
+  @apply text-[19px] font-semibold m-0;
   color: var(--app-text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
 }
 .page-desc {
-  @apply text-sm mt-1 mb-0;
+  @apply text-xs m-0;
   color: var(--app-text-secondary);
 }
 
-/* 工具栏 */
+/* 工具栏：去掉外框，直接落在画布上 */
 .toolbar-card {
-  @apply flex flex-wrap items-center justify-between gap-4 mb-4 p-4 rounded-2xl flex-shrink-0;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+  @apply flex flex-wrap items-center justify-between gap-3 mb-4 flex-shrink-0;
 }
 .toolbar-left {
   @apply flex items-center gap-3 flex-1;
@@ -513,21 +527,24 @@ onMounted(() => {
   min-height: 0;
 }
 .key-rows {
-  @apply flex flex-col gap-2 pb-2;
+  @apply flex flex-col gap-2.5 pb-2;
 }
 
 /* 单行密钥项 */
 .key-row {
-  @apply rounded-2xl overflow-hidden;
+  @apply rounded-[12px] overflow-hidden;
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    border-color var(--app-transition-fast),
+    box-shadow var(--app-transition),
+    background-color var(--app-transition-fast);
 }
 .key-row:hover {
-  border-color: var(--el-color-primary-light-7);
+  border-color: var(--app-primary-light-7);
 }
 .key-row.expanded {
-  border-color: var(--el-color-primary-light-5);
+  border-color: var(--app-primary-light-7);
   box-shadow: var(--app-shadow-sm);
 }
 
@@ -563,33 +580,35 @@ onMounted(() => {
   @apply flex items-center gap-1 flex-shrink-0;
 }
 .action-icon {
-  @apply w-8 h-8 rounded-lg flex items-center justify-center;
+  @apply w-8 h-8 rounded-[7px] flex items-center justify-center;
   font-size: 15px;
   color: var(--app-text-secondary);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    background-color var(--app-transition-fast),
+    color var(--app-transition-fast);
 }
 .action-icon:hover {
-  background-color: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
-  transform: scale(1.05);
+  background-color: var(--app-primary-light-9);
+  color: var(--app-primary);
 }
 .action-icon.danger:hover {
   background-color: var(--el-color-danger-light-9);
   color: var(--el-color-danger);
 }
 .expand-icon {
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s;
+  transition: transform var(--app-transition) var(--app-ease-out), color var(--app-transition-fast);
 }
 .expand-icon.rotated {
   transform: rotate(180deg);
-  color: var(--el-color-primary);
+  color: var(--app-primary);
 }
 
 /* 展开详情 */
 .row-detail {
-  @apply px-4 pb-4 pt-3;
-  border-top: 1px solid var(--app-border);
+  @apply px-4 pb-4 pt-3.5;
+  border-top: 1px solid var(--app-border-light);
+  background-color: var(--app-surface-secondary);
 }
 .detail-grid {
   @apply grid grid-cols-1 gap-x-6 gap-y-3;
@@ -631,7 +650,10 @@ onMounted(() => {
 /* 展开动画 */
 .expand-enter-active,
 .expand-leave-active {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity var(--app-transition) var(--app-ease-out),
+    max-height 320ms var(--app-ease-out),
+    padding-top var(--app-transition),
+    padding-bottom var(--app-transition);
   overflow: hidden;
 }
 .expand-enter-from,
@@ -644,6 +666,6 @@ onMounted(() => {
 .expand-enter-to,
 .expand-leave-from {
   opacity: 1;
-  max-height: 500px;
+  max-height: 1600px;
 }
 </style>

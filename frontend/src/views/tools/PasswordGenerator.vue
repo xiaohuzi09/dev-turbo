@@ -66,108 +66,101 @@ generate();
 </script>
 
 <template>
-  <ToolPage
+<ToolPage
     title="密码生成器"
     description="基于系统级安全随机源生成强密码，支持字符集与易混淆字符控制"
     icon="i-mdi-lock"
   >
-    <!-- 选项区 -->
-    <div class="options-card">
-      <div class="length-row">
-        <div class="opt-label-row">
-          <span class="opt-label">长度</span>
-          <span class="opt-value mono">{{ length }}</span>
-        </div>
-        <el-slider
-          v-model="options.length"
-          :min="4"
-          :max="128"
-          :step="1"
-          show-stops
-          :marks="{ 8: '8', 16: '16', 32: '32', 64: '64', 128: '128' }"
-        />
-      </div>
-
-      <div class="switches-row">
-        <div class="switch-item">
-          <span class="opt-label">小写字母</span>
-          <el-switch v-model="options.lowercase" />
-        </div>
-        <div class="switch-item">
-          <span class="opt-label">大写字母</span>
-          <el-switch v-model="options.uppercase" />
-        </div>
-        <div class="switch-item">
-          <span class="opt-label">数字</span>
-          <el-switch v-model="options.numbers" />
-        </div>
-        <div class="switch-item">
-          <span class="opt-label">符号</span>
-          <el-switch v-model="options.symbols" />
-        </div>
-        <div class="switch-item">
-          <span class="opt-label">排除易混淆 (0O1lI)</span>
-          <el-switch v-model="options.excludeAmbiguous" />
-        </div>
-      </div>
-
-      <div class="action-row">
-        <div class="count-group">
-          <span class="opt-label">数量</span>
-          <el-input-number v-model="count" :min="1" :max="100" />
-        </div>
-
-        <!-- 强度指示 -->
-        <div class="strength">
-          <div class="strength-bar">
-            <div
-              class="strength-fill"
-              :style="{ width: `${(strength.level + 1) * 25}%`, backgroundColor: strength.color }"
-            ></div>
+    <div class="pwd-tool">
+      <!-- 选项面板 -->
+      <div class="options-card">
+        <div class="length-row">
+          <div class="opt-label-row">
+            <span class="opt-title">密码长度</span>
+            <span class="length-badge mono">{{ length }}</span>
           </div>
-          <span class="strength-label" :style="{ color: strength.color }">
-            {{ strength.label }} · {{ strength.bits }} bits
-          </span>
+          <el-slider
+            v-model="options.length"
+            :min="4"
+            :max="128"
+            :step="1"
+            :marks="{ 8: '8', 16: '16', 32: '32', 64: '64', 128: '128' }"
+          />
         </div>
 
-        <div class="spacer"></div>
-        <el-button type="primary" :icon="Refresh" @click="generate">重新生成</el-button>
-        <el-button :icon="Delete" text @click="clear">清空</el-button>
-      </div>
-    </div>
+        <div class="switches-row">
+          <div class="switch-item">
+            <span class="opt-label">小写字母</span>
+            <el-switch v-model="options.lowercase" />
+          </div>
+          <div class="switch-item">
+            <span class="opt-label">大写字母</span>
+            <el-switch v-model="options.uppercase" />
+          </div>
+          <div class="switch-item">
+            <span class="opt-label">数字</span>
+            <el-switch v-model="options.numbers" />
+          </div>
+          <div class="switch-item">
+            <span class="opt-label">符号</span>
+            <el-switch v-model="options.symbols" />
+          </div>
+          <div class="switch-item">
+            <span class="opt-label">排除易混淆 (0O1lI)</span>
+            <el-switch v-model="options.excludeAmbiguous" />
+          </div>
+        </div>
 
-    <!-- 最新一条置顶大卡 -->
-    <div v-if="latestOne" class="latest-card">
-      <div class="latest-label">
-        <el-icon><Star /></el-icon>
-        <span>最新生成</span>
-      </div>
-      <code class="latest-value mono">{{ latestOne }}</code>
-      <el-button size="small" :icon="DocumentCopy" @click="copyOne(latestOne, -1)">
-        复制
-      </el-button>
-    </div>
+        <div class="action-row">
+          <div class="count-group">
+            <span class="opt-label">数量</span>
+            <el-input-number v-model="count" :min="1" :max="100" class="count-input" />
+          </div>
 
-    <!-- 列表 -->
-    <div class="list-area">
-      <el-empty v-if="list.length === 0" description="点击「重新生成」创建密码" />
-      <div v-else class="list-scroll">
-        <div
-          v-for="(pwd, idx) in list"
-          :key="idx"
-          class="list-row"
-          :class="{ copied: copiedIndex === idx }"
-        >
-          <span class="row-index">{{ idx + 1 }}</span>
-          <code class="row-value mono">{{ pwd }}</code>
-          <span v-if="copiedIndex === idx" class="copied-badge">已复制</span>
-          <el-button
-            text
-            size="small"
-            :icon="DocumentCopy"
-            class="row-copy"
-            @click="copyOne(pwd, idx)"
-          />
+          <div class="strength">
+            <div class="strength-bar">
+              <div
+                class="strength-fill"
+                :style="{ width: `${(strength.level + 1) * 25}%`, backgroundColor: strength.color }"
+              ></div>
+            </div>
+            <span class="strength-label mono">{{ strength.label }} · {{ strength.bits }} bits</span>
+          </div>
+
+          <div class="spacer"></div>
+          <div class="tool-bar-group">
+            <el-button type="primary" :icon="Refresh" @click="generate">生成密码</el-button>
+            <el-button text :icon="Delete" @click="clear">清空</el-button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 最新一条 -->
+      <div v-if="latestOne" class="hero-card latest-card">
+        <div class="hero-card-head">
+          <span class="hero-card-label">最新生成</span>
+          <el-button size="small" :icon="DocumentCopy" @click="copyOne(latestOne, -1)">复制</el-button>
+        </div>
+        <code class="hero-card-value">{{ latestOne }}</code>
+      </div>
+
+      <!-- 列表 -->
+      <div class="list-area panel">
+        <div v-if="list.length === 0" class="empty-inside">
+          <el-empty description="点击「生成密码」创建密码" :image-size="80" />
+        </div>
+        <div v-else class="list-scroll">
+          <div
+            v-for="(pwd, idx) in list"
+            :key="idx"
+            class="list-row"
+            :class="{ copied: copiedIndex === idx }"
+          >
+            <span class="row-index mono">{{ idx + 1 }}</span>
+            <code class="row-value mono">{{ pwd }}</code>
+            <span v-if="copiedIndex === idx" class="copied-badge">已复制</span>
+            <el-button text size="small" :icon="DocumentCopy" class="row-copy" @click="copyOne(pwd, idx)" />
+          </div>
         </div>
       </div>
     </div>
@@ -175,123 +168,129 @@ generate();
 </template>
 
 <style scoped>
-/* ===== 选项卡 ===== */
+.pwd-tool {
+  @apply flex-1 min-h-0 flex flex-col;
+}
+
 .options-card {
-  @apply flex flex-col gap-4 mb-3 p-4 rounded-2xl flex-shrink-0;
+  @apply flex flex-col gap-5 p-5 rounded-xl mb-4 flex-shrink-0;
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
 }
 .opt-label-row {
-  @apply flex items-center justify-between mb-1;
+  @apply flex items-center justify-between mb-2;
 }
-.opt-label {
-  @apply text-xs font-medium;
-  color: var(--app-text-secondary);
-}
-.opt-value {
-  @apply text-sm font-bold;
+.opt-title {
+  font-size: 13px;
+  font-weight: 600;
   color: var(--app-text-primary);
 }
-
-/* 长度滑杆 */
-.length-row {
-  @apply px-1;
+.length-badge {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background-color: var(--app-primary-light-9);
+  color: var(--app-text-primary);
+}
+.opt-label {
+  font-size: 12.5px;
+  color: var(--app-text-secondary);
+  white-space: nowrap;
+}
+.length-row :deep(.el-slider) {
+  padding-bottom: 4px;
 }
 .length-row :deep(.el-slider__marks-text) {
   font-size: 11px;
-  color: var(--app-text-secondary);
+  color: var(--app-text-tertiary);
 }
 
-/* 开关区 */
 .switches-row {
-  @apply flex flex-wrap gap-x-8 gap-y-2;
+  @apply flex flex-wrap;
+  gap: 12px 28px;
 }
 .switch-item {
   @apply flex items-center gap-2;
 }
 
-/* 操作行 */
 .action-row {
-  @apply flex items-center gap-4 flex-wrap;
+  @apply flex items-center flex-wrap;
+  gap: 12px 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--app-border-light);
 }
 .count-group {
   @apply flex items-center gap-2;
 }
-.spacer {
-  flex: 1;
+.count-input {
+  width: 116px;
 }
-
-/* 强度指示 */
 .strength {
-  @apply flex items-center gap-2 flex-1 min-w-48;
+  @apply flex items-center gap-2.5 flex-1;
+  min-width: 180px;
 }
 .strength-bar {
   @apply flex-1 h-1.5 rounded-full overflow-hidden;
-  background-color: var(--app-surface-secondary);
+  background-color: var(--app-surface-hover);
+  max-width: 180px;
 }
 .strength-fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s;
+  transition: width var(--app-transition) var(--app-ease-out), background-color var(--app-transition-fast);
 }
 .strength-label {
-  @apply text-xs font-semibold flex-shrink-0 min-w-24 text-right;
-}
-
-/* ===== 最新一条大卡 ===== */
-.latest-card {
-  @apply flex items-center gap-3 p-4 rounded-2xl mb-3 flex-shrink-0;
-  background-color: var(--app-hero-bg);
-  border: 1px solid var(--app-border);
-  color: var(--app-hero-text);
-}
-.latest-label {
-  @apply flex items-center gap-1.5 text-sm font-medium flex-shrink-0;
+  font-size: 11px;
   color: var(--app-text-secondary);
+  white-space: nowrap;
 }
-.latest-value {
-  @apply flex-1 text-lg font-bold tracking-tight break-all;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: -0.01em;
+.action-row .spacer {
+  margin: 0;
 }
 
-/* ===== 列表 ===== */
+.latest-card {
+  margin-bottom: 12px;
+}
+
 .list-area {
-  @apply flex-1 min-h-0 flex flex-col overflow-hidden;
+  flex: 1;
+  min-height: 0;
+}
+.empty-inside {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .list-scroll {
-  @apply flex-1 overflow-y-auto rounded-2xl p-2;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+  @apply flex-1 overflow-y-auto;
 }
 .list-row {
-  @apply flex items-center gap-3 px-3 py-2 rounded-lg mb-0.5;
-  transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  @apply flex items-center gap-3 px-4;
+  min-height: 44px;
+  border-bottom: 1px solid var(--app-border-light);
+  transition: background-color var(--app-transition-fast);
+}
+.list-row:last-child {
+  border-bottom: none;
 }
 .list-row:hover {
   background-color: var(--app-surface-secondary);
 }
-.list-row.copied {
-  background-color: rgba(16, 185, 129, 0.12);
-}
 .row-index {
-  @apply w-7 text-right text-xs flex-shrink-0 font-medium;
-  color: var(--app-text-secondary);
+  @apply w-7 text-right text-xs flex-shrink-0;
+  color: var(--app-text-tertiary);
 }
 .row-value {
-  @apply flex-1 text-sm break-all;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  @apply flex-1 text-[13px] break-all;
   color: var(--app-text-primary);
 }
 .copied-badge {
-  @apply text-xs px-2 py-0.5 rounded-md font-medium flex-shrink-0;
-  background-color: rgba(16, 185, 129, 0.12);
-  color: #10b981;
+  @apply text-[11px] font-medium flex-shrink-0;
+  color: var(--app-success);
 }
 .row-copy {
   flex-shrink: 0;
-}
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 </style>

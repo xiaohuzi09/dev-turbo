@@ -729,97 +729,14 @@ const handleCancel = () => {
 
 
 <style scoped>
-/* 对话框容器 */
 .key-dialog :deep(.el-dialog) {
-  max-width: 560px;
-  border-radius: 16px;
   overflow: hidden;
-  background-color: var(--app-surface);
-  box-shadow: var(--app-shadow-lg);
 }
-
-/* 对话框头部 */
-.key-dialog :deep(.el-dialog__header) {
-  padding: 20px 24px;
-  margin-right: 0;
-  border-bottom: 1px solid var(--app-border);
-}
-.key-dialog :deep(.el-dialog__title) {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--app-text-primary);
-  letter-spacing: -0.01em;
-}
-.key-dialog :deep(.el-dialog__headerbtn) {
-  width: 32px;
-  height: 32px;
-  top: 16px;
-  right: 16px;
-  border-radius: 8px;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.key-dialog :deep(.el-dialog__headerbtn:hover) {
-  background-color: var(--app-surface-secondary);
-  color: var(--el-color-primary);
-}
-
-/* 对话框主体 */
-.key-dialog :deep(.el-dialog__body) {
-  padding: 20px 24px;
-}
-
-/* 表单 */
 .key-dialog :deep(.el-form-item__label) {
-  color: var(--app-text-secondary);
+  color: var(--app-text-primary);
   font-weight: 500;
+  font-size: 12.5px;
   padding-bottom: 6px;
-  line-height: 1.4;
-}
-
-/* 输入框 */
-.key-dialog :deep(.el-input__wrapper) {
-  background-color: var(--app-surface-secondary);
-  border-radius: 12px;
-  box-shadow: 0 0 0 1px transparent inset;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.key-dialog :deep(.el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px var(--app-border) inset;
-}
-.key-dialog :deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px var(--el-color-primary) inset;
-  background-color: var(--app-surface);
-}
-.key-dialog :deep(.el-input__inner) {
-  color: var(--app-text-primary);
-}
-.key-dialog :deep(.el-input__inner::placeholder) {
-  color: var(--app-text-secondary);
-  opacity: 0.7;
-}
-
-/* 文本域 */
-.key-dialog :deep(.el-textarea__inner) {
-  background-color: var(--app-surface-secondary);
-  border: 1px solid transparent;
-  border-radius: 12px;
-  padding: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--app-text-primary);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.key-dialog :deep(.el-textarea__inner::placeholder) {
-  color: var(--app-text-secondary);
-  opacity: 0.7;
-}
-.key-dialog :deep(.el-textarea__inner:hover) {
-  border-color: var(--app-border);
-}
-.key-dialog :deep(.el-textarea__inner:focus) {
-  border-color: var(--el-color-primary);
-  background-color: var(--app-surface);
 }
 
 /* 表单标签行（标签 + 明文切换按钮） */
@@ -835,50 +752,6 @@ const handleCancel = () => {
 }
 .key-dialog :deep(.el-input__password:hover) {
   color: var(--el-color-primary);
-}
-
-/* 单选按钮组 - 分段控制器风格 */
-.key-dialog :deep(.el-radio-group) {
-  @apply p-1 rounded-xl flex flex-wrap gap-1;
-  background-color: var(--app-surface-secondary);
-  border: 1px solid var(--app-border);
-}
-.key-dialog :deep(.el-radio-button__inner) {
-  border: none;
-  border-left: none;
-  background-color: transparent;
-  color: var(--app-text-secondary);
-  border-radius: 10px;
-  box-shadow: none;
-  padding: 8px 16px;
-  font-weight: 500;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.key-dialog :deep(.el-radio-button:first-child .el-radio-button__inner),
-.key-dialog :deep(.el-radio-button:last-child .el-radio-button__inner) {
-  border-radius: 10px;
-}
-.key-dialog :deep(.el-radio-button__inner:hover) {
-  color: var(--app-text-primary);
-}
-.key-dialog :deep(.el-radio-button__original-radio:checked + .el-radio-button__inner) {
-  background-color: var(--app-surface);
-  color: var(--el-color-primary);
-  box-shadow: var(--app-shadow-sm);
-}
-
-/* 底部 */
-.key-dialog :deep(.el-dialog__footer) {
-  padding: 16px 24px;
-  border-top: 1px solid var(--app-border);
-}
-.key-dialog :deep(.el-dialog__footer .el-button) {
-  border-radius: 12px;
-  padding: 10px 20px;
-  font-weight: 500;
-}
-.key-dialog :deep(.el-dialog__footer .el-button--primary) {
-  border: none;
 }
 
 /* ===== TOTP 表单 ===== */

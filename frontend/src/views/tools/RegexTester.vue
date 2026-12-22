@@ -243,125 +243,115 @@ const selectedMatch = ref<number | null>(null);
 </script>
 
 <template>
-  <ToolPage
+<ToolPage
     title="正则表达式测试"
     description="实时匹配高亮、捕获组查看、替换测试，附常用正则预设"
     icon="i-mdi-regex"
   >
-    <!-- 正则输入区 -->
-    <div class="regex-card">
-      <div class="regex-row">
-        <span class="regex-slash">/</span>
-        <el-input
-          v-model="pattern"
-          placeholder="输入正则表达式，例如 \\d+"
-          size="large"
-          class="regex-input"
-          :class="{ invalid: errorMsg }"
-        >
-          <template #prefix>
-            <el-icon><Search /></el-icon>
-          </template>
-        </el-input>
-        <span class="regex-slash">/</span>
-        <span class="regex-flags">{{ currentFlags || "无" }}</span>
+    <div class="regex-wrap">
+      <!-- 正则输入面板 -->
+      <div class="panel regex-panel">
+        <div class="regex-body">
+          <div class="regex-row">
+            <span class="regex-slash">/</span>
+            <el-input
+              v-model="pattern"
+              placeholder="输入正则表达式，例如 \d+"
+              class="regex-input mono-input"
+              :class="{ invalid: errorMsg }"
+            />
+            <span class="regex-slash">/</span>
+            <span class="flags-badge mono">{{ currentFlags || "无" }}</span>
+          </div>
+
+          <div class="flags-row">
+            <span class="tool-label">标志</span>
+            <div class="flags-chips">
+              <button
+                v-for="f in flagOptions"
+                :key="f.value"
+                class="chip"
+                :class="{ active: enabledFlags.includes(f.value) }"
+                @click="toggleFlag(f.value)"
+                :title="f.desc"
+              >
+                <span class="flag-letter mono">{{ f.label }}</span>
+                <span class="flag-desc">{{ f.desc }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div v-if="errorMsg" class="error-tip">
+            <span class="i-mdi-alert-circle-outline"></span>
+            <span>{{ errorMsg }}</span>
+          </div>
+        </div>
       </div>
 
-      <!-- flag 按钮组 -->
-      <div class="regex-flags-row">
-        <span class="field-label">标志</span>
-        <button
-          v-for="f in flagOptions"
-          :key="f.value"
-          class="flag-chip"
-          :class="{ active: enabledFlags.includes(f.value) }"
-          @click="toggleFlag(f.value)"
-          :title="f.desc"
-        >
-          <span class="flag-letter">{{ f.label }}</span>
-          <span class="flag-desc">{{ f.desc }}</span>
-        </button>
+      <!-- 常用预设 -->
+      <div class="presets-row">
+        <span class="tool-label">常用</span>
+        <div class="presets-chips">
+          <button
+            v-for="p in presets"
+            :key="p.name"
+            class="chip"
+            :title="p.desc"
+            @click="applyPreset(p)"
+          >
+            {{ p.name }}
+          </button>
+        </div>
       </div>
 
-      <!-- 错误提示 -->
-      <transition name="fade">
-        <div v-if="errorMsg" class="error-tip">
-          <span class="i-mdi-alert-circle-outline"></span>
-          <span>{{ errorMsg }}</span>
+      <!-- 测试文本 -->
+      <div class="panel editor-panel">
+        <div class="panel-head">
+          <span class="panel-title">测试文本</span>
+          <div class="panel-actions">
+            <span v-if="matches.length" class="stat-chip ok"><b>{{ matches.length }}</b> 处匹配</span>
+            <span v-if="elapsed" class="stat-chip">{{ elapsed.toFixed(2) }} ms</span>
+            <el-button text size="small" @click="showReplace = !showReplace">
+              {{ showReplace ? "隐藏替换" : "替换测试" }}
+            </el-button>
+            <el-button text size="small" :icon="Delete" @click="clearAll">清空</el-button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <textarea
+            v-model="testText"
+            class="editor-input mono"
+            placeholder="粘贴要匹配的文本..."
+            spellcheck="false"
+          ></textarea>
+          <div class="editor-highlight mono" v-html="highlightedHtml || '&nbsp;'"></div>
+        </div>
+      </div>
+
+      <!-- 替换测试 -->
+      <transition name="expand">
+        <div v-if="showReplace" class="replace-card panel">
+          <div class="panel-head">
+            <span class="panel-title">替换测试</span>
+            <span class="replace-hint">支持 $1、$2 捕获组引用、$& 整体匹配</span>
+          </div>
+          <div class="replace-body">
+            <el-input v-model="replaceTemplate" placeholder="替换模板，例如 $1-$2-$3" class="mono-input" />
+            <div v-if="replaceResult" class="replace-result">
+              <div class="result-label">替换结果</div>
+              <div class="result-value mono">{{ replaceResult }}</div>
+              <el-button text size="small" @click="copy(replaceResult)">复制</el-button>
+            </div>
+          </div>
         </div>
       </transition>
-    </div>
 
-    <!-- 常用预设 -->
-    <div class="presets-row">
-      <span class="field-label">常用</span>
-      <button
-        v-for="p in presets"
-        :key="p.name"
-        class="preset-chip"
-        :title="p.desc"
-        @click="applyPreset(p)"
-      >
-        {{ p.name }}
-      </button>
-    </div>
-
-    <!-- 测试文本 + 高亮 -->
-    <div class="editor-card">
-      <div class="section-head">
-        <span class="section-title">测试文本</span>
-        <div class="section-actions">
-          <span v-if="matches.length" class="meta-chip ok">
-            <b>{{ matches.length }}</b> 处匹配
-          </span>
-          <span v-if="elapsed" class="meta-chip">{{ elapsed.toFixed(2) }} ms</span>
-          <el-button text size="small" @click="showReplace = !showReplace">
-            {{ showReplace ? "隐藏替换" : "替换测试" }}
-          </el-button>
-          <el-button :icon="Delete" text size="small" @click="clearAll">清空</el-button>
+      <!-- 匹配详情 -->
+      <div v-if="matches.length" class="match-panel panel">
+        <div class="panel-head">
+          <span class="panel-title">匹配详情</span>
+          <span class="match-hint">点击任意匹配项复制</span>
         </div>
-      </div>
-
-      <div class="editor-wrap">
-        <!-- 原文输入（透明文字，只显示高亮层） -->
-        <textarea
-          v-model="testText"
-          class="editor-input mono"
-          placeholder="粘贴要匹配的文本..."
-          spellcheck="false"
-        ></textarea>
-        <!-- 高亮覆盖层 -->
-        <div
-          class="editor-highlight mono"
-          v-html="highlightedHtml || '&nbsp;'"
-        ></div>
-      </div>
-    </div>
-
-    <!-- 替换测试 -->
-    <transition name="expand">
-      <div v-if="showReplace" class="replace-card">
-        <div class="replace-head">
-          <span class="section-title">替换为</span>
-          <span class="replace-hint">支持 $1、$2 捕获组引用、$& 整体匹配</span>
-        </div>
-        <el-input
-          v-model="replaceTemplate"
-          placeholder="替换模板，例如 $1-$2-$3"
-          class="mono-input"
-        />
-        <div v-if="replaceResult" class="replace-result">
-          <div class="result-label">替换结果</div>
-          <div class="result-value mono">{{ replaceResult }}</div>
-          <el-button text size="small" @click="copy(replaceResult)">复制</el-button>
-        </div>
-      </div>
-    </transition>
-
-    <!-- 匹配详情 -->
-    <transition name="fade">
-      <div v-if="matches.length" class="match-detail">
-        <div class="detail-head">匹配详情（点击复制）</div>
         <div class="match-list">
           <div
             v-for="(m, i) in matches"
@@ -370,17 +360,13 @@ const selectedMatch = ref<number | null>(null);
             :class="{ selected: selectedMatch === i }"
             @click="selectedMatch = selectedMatch === i ? null : i; copy(m.match)"
           >
-            <span class="match-no">#{{ i + 1 }}</span>
+            <span class="match-no mono">#{{ i + 1 }}</span>
             <div class="match-content">
               <code class="match-text mono">{{ m.match || "(零宽匹配)" }}</code>
               <div class="match-meta">
                 <span>位置 {{ m.index }}-{{ m.end }}</span>
                 <span v-if="m.groups.length" class="groups">
-                  <span
-                    v-for="(g, gi) in m.groups"
-                    :key="gi"
-                    class="group-chip"
-                  >
+                  <span v-for="(g, gi) in m.groups" :key="gi" class="group-chip mono">
                     <template v-if="g.name">${{ g.name }}=</template>
                     <template v-else>${{ gi + 1 }}=</template>{{ g.value || "(空)" }}
                   </span>
@@ -390,146 +376,84 @@ const selectedMatch = ref<number | null>(null);
           </div>
         </div>
       </div>
-    </transition>
+    </div>
   </ToolPage>
 </template>
 
 <style scoped>
-/* ===== 正则输入区 ===== */
-.regex-card {
-  @apply flex flex-col gap-3 p-4 rounded-2xl flex-shrink-0 mb-3;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+.regex-wrap {
+  @apply flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto;
+}
+
+.regex-panel {
+  flex-shrink: 0;
+}
+.regex-body {
+  @apply p-4 flex flex-col gap-3;
 }
 .regex-row {
-  @apply flex items-center gap-2;
+  @apply flex items-center gap-2.5;
 }
 .regex-slash {
-  @apply text-2xl font-bold;
-  color: var(--el-color-primary);
+  font-family: var(--app-font-mono);
+  font-size: 18px;
+  color: var(--app-text-tertiary);
 }
 .regex-input {
   flex: 1;
 }
-.regex-input :deep(.el-input__wrapper) {
-  border-radius: 12px;
-  background-color: var(--app-surface-secondary);
-  box-shadow: 0 0 0 1px transparent inset;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.regex-input :deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px var(--el-color-primary) inset;
-}
-.regex-input :deep(.el-input__inner) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 15px;
-}
 .regex-input.invalid :deep(.el-input__wrapper) {
-  box-shadow: 0 0 0 1px var(--el-color-danger) inset;
+  box-shadow: 0 0 0 1px var(--app-danger) inset;
 }
-.regex-flags {
-  @apply text-sm font-semibold px-3 py-1.5 rounded-lg min-w-[48px] text-center;
-  color: var(--el-color-primary);
-  background-color: var(--el-color-primary-light-9);
+.flags-badge {
+  @apply text-xs text-center flex-shrink-0 rounded-md px-2.5 py-1;
+  min-width: 40px;
+  background-color: var(--app-surface-secondary);
+  border: 1px solid var(--app-border-light);
+  color: var(--app-text-secondary);
 }
 
-/* flag 按钮组 */
-.regex-flags-row {
+.flags-row {
+  @apply flex items-center gap-3 flex-wrap;
+}
+.flags-chips {
   @apply flex items-center gap-2 flex-wrap;
 }
-.field-label {
-  @apply text-xs font-medium mr-1;
-  color: var(--app-text-secondary);
-}
-.flag-chip {
-  @apply flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-all border;
-  background-color: var(--app-surface-secondary);
-  border-color: transparent;
-}
-.flag-chip:hover {
-  border-color: var(--el-color-primary-light-5);
-}
-.flag-chip.active {
-  background-color: var(--el-color-primary);
-  border-color: var(--el-color-primary);
-  color: var(--app-on-primary);
-}
 .flag-letter {
-  @apply text-xs font-bold font-mono;
+  font-size: 12px;
+  font-weight: 600;
 }
 .flag-desc {
-  @apply text-xs;
-  opacity: 0.9;
+  font-size: 12px;
 }
 
-/* 错误提示 */
 .error-tip {
-  @apply flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg;
+  @apply flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md;
   background-color: var(--el-color-danger-light-9);
-  color: var(--el-color-danger);
+  color: var(--app-danger);
 }
 
-/* ===== 预设 ===== */
 .presets-row {
-  @apply flex items-center gap-2 flex-wrap mb-3 flex-shrink-0;
+  @apply flex items-center gap-3 flex-wrap flex-shrink-0;
 }
-.preset-chip {
-  @apply text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer transition-all border;
-  background-color: var(--app-surface);
-  border-color: var(--app-border);
-  color: var(--app-text-primary);
-}
-.preset-chip:hover {
-  background-color: var(--el-color-primary);
-  border-color: var(--el-color-primary);
-  color: var(--app-on-primary);
+.presets-chips {
+  @apply flex items-center gap-2 flex-wrap;
 }
 
-/* ===== 测试文本区 ===== */
-.editor-card {
-  @apply flex flex-col flex-1 min-h-0 p-4 rounded-2xl;
+.editor-panel {
+  flex: 1;
+  min-height: 160px;
+}
+.editor-body {
+  @apply relative flex-1 min-h-[120px] overflow-hidden;
   background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.section-head {
-  @apply flex items-center justify-between mb-3 flex-shrink-0 gap-4;
-}
-.section-title {
-  @apply text-sm font-semibold;
-  color: var(--app-text-primary);
-}
-.section-actions {
-  @apply flex items-center gap-2;
-}
-.meta-chip {
-  @apply text-xs font-medium px-2 py-0.5 rounded-md;
-  background-color: var(--app-surface-secondary);
-  color: var(--app-text-secondary);
-}
-.meta-chip.ok {
-  background-color: var(--el-color-success-light-9);
-  color: var(--el-color-success);
-}
-.meta-chip.ok b {
-  font-weight: 700;
-}
-
-/* 编辑器：输入框 + 高亮层叠加 */
-.editor-wrap {
-  @apply relative flex-1 min-h-0 rounded-xl overflow-hidden;
-  border: 1px solid transparent;
-  background-color: var(--app-surface-secondary);
-  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.editor-wrap:focus-within {
-  border-color: var(--el-color-primary);
 }
 .editor-input,
 .editor-highlight {
-  @apply absolute inset-0 m-0 p-4 overflow-auto;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  @apply absolute inset-0 m-0 p-3.5 overflow-auto;
+  font-family: var(--app-font-mono);
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-all;
   border: none;
@@ -550,122 +474,81 @@ const selectedMatch = ref<number | null>(null);
   pointer-events: none;
 }
 .editor-highlight :deep(.mk) {
-  background-color: var(--el-color-primary-light-8);
+  background-color: color-mix(in srgb, var(--app-primary) 12%, transparent);
   border-radius: 3px;
-  padding: 1px 0;
-  box-shadow: 0 0 0 1px var(--el-color-primary-light-5);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--app-primary) 20%, transparent);
 }
 
-/* ===== 替换区 ===== */
-.replace-card {
-  @apply flex flex-col gap-3 mt-3 p-4 rounded-2xl flex-shrink-0;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+.replace-card,
+.match-panel {
+  flex-shrink: 0;
 }
-.replace-head {
-  @apply flex items-center justify-between gap-4;
+.replace-body {
+  @apply p-3.5 flex flex-col gap-3;
 }
-.replace-hint {
-  @apply text-xs;
-  color: var(--app-text-secondary);
-}
-.mono-input :deep(.el-input__wrapper) {
-  border-radius: 12px;
-  background-color: var(--app-surface-secondary);
-  box-shadow: 0 0 0 1px transparent inset;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.mono-input :deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px var(--el-color-primary) inset;
-}
-.mono-input :deep(.el-input__inner) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
+.replace-hint,
+.match-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--app-text-tertiary);
 }
 .replace-result {
-  @apply flex items-center gap-3 mt-1 px-3 py-2 rounded-lg;
-  background-color: var(--el-color-primary-light-9);
+  @apply flex items-center gap-3 px-3 py-2 rounded-lg;
+  background-color: var(--app-surface-secondary);
+  border: 1px solid var(--app-border-light);
 }
 .result-label {
-  @apply text-xs font-medium;
+  font-size: 12px;
   color: var(--app-text-secondary);
 }
 .result-value {
-  @apply flex-1 text-sm break-all;
+  @apply flex-1 text-[13px] break-all;
   color: var(--app-text-primary);
 }
 
-/* ===== 匹配详情 ===== */
-.match-detail {
-  @apply mt-3 flex flex-col gap-2 flex-shrink-0 p-4 rounded-2xl;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+.match-panel {
   max-height: 220px;
 }
-.detail-head {
-  @apply text-xs font-medium;
-  color: var(--app-text-secondary);
-}
 .match-list {
-  @apply flex flex-col gap-1.5 overflow-y-auto;
+  overflow-y: auto;
 }
 .match-item {
-  @apply flex items-start gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-all border;
-  background-color: var(--app-surface-secondary);
-  border-color: transparent;
+  @apply flex items-start gap-3 px-4 py-2.5 cursor-pointer;
+  border-bottom: 1px solid var(--app-border-light);
+  transition: background-color var(--app-transition-fast);
+}
+.match-item:last-child {
+  border-bottom: none;
 }
 .match-item:hover,
 .match-item.selected {
-  border-color: var(--el-color-primary-light-5);
-  background-color: var(--el-color-primary-light-9);
+  background-color: var(--app-surface-secondary);
 }
 .match-no {
-  @apply text-xs font-bold w-8 flex-shrink-0 mt-0.5;
-  color: var(--el-color-primary);
+  width: 32px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--app-text-tertiary);
+  padding-top: 2px;
 }
 .match-content {
   @apply flex-1 min-w-0;
 }
 .match-text {
-  @apply text-sm break-all block;
+  @apply text-[13px] break-all block;
   color: var(--app-text-primary);
 }
 .match-meta {
-  @apply flex items-center gap-3 flex-wrap mt-1 text-xs;
-  color: var(--app-text-secondary);
+  @apply flex items-center gap-2 flex-wrap mt-1 text-[11px];
+  color: var(--app-text-tertiary);
+}
+.groups {
+  @apply inline-flex gap-1 flex-wrap;
 }
 .group-chip {
-  @apply px-1.5 py-0.5 rounded font-mono text-xs;
-  background-color: var(--app-surface);
-  color: var(--app-text-primary);
-}
-
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
-/* 动画 */
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-.expand-enter-active,
-.expand-leave-active {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
-}
-.expand-enter-from,
-.expand-leave-to {
-  opacity: 0;
-  max-height: 0;
-}
-.expand-enter-to,
-.expand-leave-from {
-  max-height: 320px;
+  @apply px-1.5 rounded text-[11px];
+  background-color: var(--app-primary-light-9);
+  color: var(--app-text-secondary);
 }
 </style>

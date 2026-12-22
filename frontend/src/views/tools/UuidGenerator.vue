@@ -206,106 +206,90 @@ generate();
 </script>
 
 <template>
-  <ToolPage
+<ToolPage
     title="UUID 生成器"
     description="批量生成多种唯一标识符，支持 v4 / v1 / 短码 / NanoID"
     icon="i-mdi-identifier"
   >
-    <!-- 控制区：类型卡片选择 -->
-    <div class="type-cards">
-      <button
-        v-for="t in typeOptions"
-        :key="t.value"
-        class="type-card"
-        :class="{ active: uuidType === t.value }"
-        @click="uuidType = t.value"
-      >
-        <span class="type-label">{{ t.label }}</span>
-        <span class="type-desc">{{ t.desc }}</span>
-      </button>
-    </div>
-
-    <!-- 选项栏 -->
-    <div class="options-bar">
-      <div class="opt-group">
-        <span class="opt-label">数量</span>
-        <el-input-number
-          v-model="count"
-          :min="1"
-          :max="1000"
-          size="default"
-          class="count-input"
-        />
-      </div>
-      <el-divider direction="vertical" />
-      <div class="opt-group">
-        <span class="opt-label">格式</span>
-        <el-switch v-model="withHyphens" active-text="连字符" inline-prompt />
-        <el-switch v-model="uppercase" active-text="大写" inline-prompt />
-      </div>
-      <div class="spacer"></div>
-      <el-button :icon="Refresh" @click="generate">重新生成</el-button>
-      <el-button :icon="Delete" text @click="clear">清空</el-button>
-    </div>
-
-    <!-- 最新一条置顶大卡 -->
-    <div v-if="latestOne" class="latest-card">
-      <div class="latest-label">
-        <span class="i-mdi-star-four-points"></span>
-        <span>最新生成</span>
-      </div>
-      <code class="latest-value mono">{{ latestOne }}</code>
-      <div class="latest-actions">
-        <el-button size="small" :icon="DocumentCopy" @click="copyOne(latestOne, -1)">复制</el-button>
-      </div>
-    </div>
-
-    <!-- 列表工具栏 -->
-    <div v-if="list.length > 1" class="list-toolbar">
-      <el-checkbox
-        :model-value="allSelected"
-        @change="allSelected ? selectNone() : selectAll()"
-      >
-        全选 ({{ selected.size }}/{{ list.length }})
-      </el-checkbox>
-      <div class="spacer"></div>
-      <el-button
-        size="small"
-        :icon="DocumentCopy"
-        :disabled="selected.size === 0"
-        @click="copySelected"
-      >复制选中</el-button>
-      <el-button size="small" :icon="DocumentCopy" @click="copyAll">复制全部</el-button>
-      <el-button size="small" :icon="Download" @click="downloadAll">导出</el-button>
-    </div>
-
-    <!-- 列表 -->
-    <div class="list-area">
-      <el-empty v-if="list.length === 0" description="点击「重新生成」创建 UUID" />
-      <div v-else class="list-scroll">
-        <div
-          v-for="(id, idx) in list"
-          :key="idx"
-          class="list-row"
-          :class="{ selected: selected.has(idx), copied: copiedIndex === idx }"
-          @click="toggleSelect(idx)"
+    <div class="uuid-tool">
+      <!-- 类型选择 -->
+      <div class="type-cards">
+        <button
+          v-for="t in typeOptions"
+          :key="t.value"
+          class="type-card"
+          :class="{ active: uuidType === t.value }"
+          @click="uuidType = t.value"
         >
-          <el-checkbox
-            :model-value="selected.has(idx)"
-            class="row-check"
-            @click.stop
-            @change="toggleSelect(idx)"
-          />
-          <span class="row-index">{{ idx + 1 }}</span>
-          <code class="row-value mono">{{ id }}</code>
-          <span v-if="copiedIndex === idx" class="copied-badge">已复制</span>
-          <el-button
-            text
-            size="small"
-            :icon="DocumentCopy"
-            class="row-copy"
-            @click.stop="copyOne(id, idx)"
-          />
+          <span class="type-label">{{ t.label }}</span>
+          <span class="type-desc">{{ t.desc }}</span>
+        </button>
+      </div>
+
+      <!-- 选项栏 -->
+      <div class="tool-bar">
+        <div class="tool-bar-group">
+          <span class="tool-label">数量</span>
+          <el-input-number v-model="count" :min="1" :max="1000" class="count-input" />
+        </div>
+        <div class="tool-bar-group opt-switches">
+          <div class="switch-item">
+            <span class="tool-label">连字符</span>
+            <el-switch v-model="withHyphens" />
+          </div>
+          <div class="switch-item">
+            <span class="tool-label">大写</span>
+            <el-switch v-model="uppercase" />
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <div class="tool-bar-group">
+          <el-button type="primary" :icon="Refresh" @click="generate">生成</el-button>
+          <el-button text :icon="Delete" @click="clear">清空</el-button>
+        </div>
+      </div>
+
+      <!-- 最新一条 -->
+      <div v-if="latestOne" class="hero-card latest-card">
+        <div class="hero-card-head">
+          <span class="hero-card-label">最新生成</span>
+          <el-button size="small" :icon="DocumentCopy" @click="copyOne(latestOne, -1)">复制</el-button>
+        </div>
+        <code class="hero-card-value">{{ latestOne }}</code>
+      </div>
+
+      <!-- 列表工具栏 -->
+      <div v-if="list.length > 1" class="list-toolbar">
+        <el-checkbox :model-value="allSelected" @change="allSelected ? selectNone() : selectAll()">
+          全选（{{ selected.size }}/{{ list.length }}）
+        </el-checkbox>
+        <div class="spacer"></div>
+        <div class="tool-bar-group">
+          <el-button size="small" :icon="DocumentCopy" :disabled="selected.size === 0" @click="copySelected">复制选中</el-button>
+          <el-button size="small" :icon="DocumentCopy" @click="copyAll">复制全部</el-button>
+          <el-button size="small" :icon="Download" @click="downloadAll">导出</el-button>
+        </div>
+      </div>
+
+      <!-- 列表 -->
+      <div class="list-area panel">
+        <div v-if="list.length === 0" class="empty-inside">
+          <el-empty description="点击「生成」创建 UUID" :image-size="80" />
+        </div>
+        <div v-else class="list-scroll">
+          <div
+            v-for="(id, idx) in list"
+            :key="idx"
+            class="list-row"
+            :class="{ selected: selected.has(idx), copied: copiedIndex === idx }"
+            @click="toggleSelect(idx)"
+          >
+            <el-checkbox :model-value="selected.has(idx)" class="row-check" @click.stop @change="toggleSelect(idx)" />
+            <span class="row-index mono">{{ idx + 1 }}</span>
+            <code class="row-value mono">{{ id }}</code>
+            <span v-if="copiedIndex === idx" class="copied-badge">已复制</span>
+            <el-button text size="small" :icon="DocumentCopy" class="row-copy" @click.stop="copyOne(id, idx)" />
+          </div>
         </div>
       </div>
     </div>
@@ -313,163 +297,114 @@ generate();
 </template>
 
 <style scoped>
-/* ===== 组件级语义变量 ===== */
-.tool-page {
-  --uuid-on-primary: var(--app-on-primary);
-  --uuid-primary-shadow: var(--app-shadow-md);
-  --uuid-success: #10b981;
-  --uuid-success-bg: rgba(16, 185, 129, 0.12);
+.uuid-tool {
+  @apply flex-1 min-h-0 flex flex-col;
 }
 
-/* ===== 类型卡片选择 ===== */
+/* 类型选择：统一白卡，激活用墨色描边而不是大块黑底 */
 .type-cards {
-  @apply grid gap-2 mb-3 flex-shrink-0;
+  @apply grid gap-2.5 mb-4 flex-shrink-0;
   grid-template-columns: repeat(5, 1fr);
 }
 .type-card {
-  @apply flex flex-col items-center gap-0.5 py-2.5 rounded-xl cursor-pointer transition-all;
+  @apply flex flex-col items-start gap-0.5 px-3.5 py-2.5 rounded-[10px] cursor-pointer text-left;
   background-color: var(--app-surface);
   border: 1px solid var(--app-border);
-  transition-duration: 0.2s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    border-color var(--app-transition-fast),
+    box-shadow var(--app-transition-fast),
+    background-color var(--app-transition-fast);
 }
 .type-card:hover {
-  border-color: var(--el-color-primary-light-5);
-  transform: translateY(-1px);
+  border-color: var(--app-primary-light-7);
+  background-color: var(--app-surface-secondary);
 }
 .type-card.active {
-  background-color: var(--el-color-primary);
-  border-color: var(--el-color-primary);
-  box-shadow: var(--uuid-primary-shadow);
+  border-color: var(--app-primary);
+  background-color: var(--app-surface);
+  box-shadow: 0 0 0 1px var(--app-primary) inset;
 }
 .type-label {
-  @apply text-sm font-semibold;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--app-text-primary);
-}
-.type-card.active .type-label {
-  color: var(--uuid-on-primary);
 }
 .type-desc {
-  @apply text-xs;
+  font-size: 11px;
   color: var(--app-text-secondary);
 }
-.type-card.active .type-desc {
-  color: var(--uuid-on-primary);
-  opacity: 0.85;
+
+@media (max-width: 760px) {
+  .type-cards { grid-template-columns: repeat(3, 1fr); }
 }
 
-@media (max-width: 720px) {
-  .type-cards {
-    grid-template-columns: repeat(3, 1fr);
-  }
+.opt-switches {
+  gap: 16px;
+  margin-left: 4px;
 }
-@media (max-width: 480px) {
-  .type-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-/* ===== 选项栏 ===== */
-.options-bar {
-  @apply flex items-center gap-3 mb-3 flex-shrink-0 flex-wrap px-3 py-2 rounded-xl;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.opt-group {
+.switch-item {
   @apply flex items-center gap-2;
 }
-.opt-label {
-  @apply text-xs font-medium;
-  color: var(--app-text-secondary);
-}
 .count-input {
-  width: 120px;
-}
-.spacer {
-  flex: 1;
+  width: 116px;
 }
 
-/* ===== 最新一条大卡：静默卡片，靠等宽加粗突出 ===== */
 .latest-card {
-  @apply relative flex items-center gap-3 p-4 rounded-2xl mb-3 flex-shrink-0;
-  background-color: var(--app-hero-bg);
-  border: 1px solid var(--app-border);
-  color: var(--app-hero-text);
-}
-.latest-label {
-  @apply flex items-center gap-1.5 text-sm font-medium flex-shrink-0;
-  color: var(--app-text-secondary);
-}
-.latest-value {
-  @apply flex-1 text-lg font-bold tracking-tight break-all;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: -0.01em;
-}
-.latest-actions {
-  flex-shrink: 0;
-}
-.latest-actions :deep(.el-button) {
-  background-color: var(--app-surface);
-  border-color: var(--app-border);
-  color: var(--app-text-secondary);
-}
-.latest-actions :deep(.el-button:hover) {
-  background-color: var(--app-surface-secondary);
-  border-color: var(--app-text-tertiary);
-  color: var(--app-text-primary);
+  margin-bottom: 12px;
 }
 
-/* ===== 列表工具栏 ===== */
 .list-toolbar {
-  @apply flex items-center gap-2 mb-2 px-3 py-2 rounded-xl flex-shrink-0;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+  @apply flex items-center gap-3 px-1 mb-3 flex-shrink-0;
 }
 
-/* ===== 列表 ===== */
 .list-area {
-  @apply flex-1 min-h-0 flex flex-col overflow-hidden;
+  flex: 1;
+  min-height: 0;
+}
+.empty-inside {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .list-scroll {
-  @apply flex-1 overflow-y-auto rounded-2xl p-2;
-  background-color: var(--app-surface);
-  border: 1px solid var(--app-border);
+  @apply flex-1 overflow-y-auto;
 }
 .list-row {
-  @apply flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-all mb-0.5;
-  transition-duration: 0.2s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  @apply flex items-center gap-3 px-3.5 cursor-pointer;
+  min-height: 44px;
+  border-bottom: 1px solid var(--app-border-light);
+  transition: background-color var(--app-transition-fast);
+}
+.list-row:last-child {
+  border-bottom: none;
 }
 .list-row:hover {
   background-color: var(--app-surface-secondary);
 }
 .list-row.selected {
-  background-color: var(--el-color-primary-light-9);
-}
-.list-row.copied {
-  background-color: var(--uuid-success-bg);
+  background-color: var(--app-primary-light-9);
 }
 .row-check {
   flex-shrink: 0;
+  margin-right: 0;
 }
 .row-index {
-  @apply w-7 text-right text-xs flex-shrink-0 font-medium;
-  color: var(--app-text-secondary);
+  width: 28px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--app-text-tertiary);
+  flex-shrink: 0;
 }
 .row-value {
-  @apply flex-1 text-sm break-all;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  @apply flex-1 text-[13px] break-all;
   color: var(--app-text-primary);
 }
 .copied-badge {
-  @apply text-xs px-2 py-0.5 rounded-md font-medium flex-shrink-0;
-  background-color: var(--uuid-success-bg);
-  color: var(--uuid-success);
+  @apply text-[11px] font-medium flex-shrink-0;
+  color: var(--app-success);
 }
 .row-copy {
   flex-shrink: 0;
-}
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 </style>
